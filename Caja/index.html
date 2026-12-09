@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PapelCalc</title>
-<meta name="claude:search" content="Calculadora de caja para papelería: suma copias, impresiones, fotos, tabloides y certificados, calcula el vuelto y genera comprobantes de venta en PDF en hoja carta o tirilla térmica. Tiene una calculadora rápida con teclado numérico que guarda el total de cada venta, aprende los precios, entiende ventas escritas en texto y guarda un historial con resumen y cierre de caja. Estilo punto de venta con recibo de papel, bloque de cobro negro y colores de tinta CMYK.">
+<meta name="claude:search" content="Calculadora de caja para papelería: suma copias, impresiones, fotos, tabloides y certificados, calcula el vuelto y genera comprobantes de venta en PDF en hoja carta o tirilla térmica. Atiende varias cuentas en espera a la vez. Tiene una calculadora rápida con teclado numérico que guarda el total de cada venta, aprende los precios, entiende ventas escritas en texto y guarda un historial con resumen y cierre de caja. Estilo punto de venta con recibo de papel, bloque de cobro negro y colores de tinta CMYK.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap">
 <style>
@@ -119,6 +119,14 @@ kbd{font:600 12px/1 Archivo,sans-serif;padding:4px 6px;border-radius:6px;border:
 .pad .fn{color:var(--m);font-size:22px}
 .pad .eq{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .pad .eq.hit,.pad .eq:active{background:var(--ink)}
+.atabs{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.atab{display:inline-flex;align-items:center;height:36px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}
+.atab.on{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.atab button{display:inline-flex;align-items:center;gap:6px;height:100%;padding:0 10px;border:0;background:none;color:inherit;font-size:14px;font-weight:650;white-space:nowrap}
+.atab .ae,.atab .ax{padding:0 8px;opacity:.7;font-size:15px}.atab .ae:hover,.atab .ax:hover{opacity:1}
+.atab b{font-stretch:110%}.atab:not(.on) b{color:var(--m)}
+.anew{height:36px;padding:0 12px;border:1.5px dashed var(--line);border-radius:10px;background:none;color:var(--mut);font-size:14px;font-weight:650}
+.anew:hover{border-color:var(--ink);color:var(--ink)}
 .qh h3{margin:4px 0 6px;font-size:16px}
 .qh .sum{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-bottom:10px;color:var(--mut);font-size:14px}
 .qh .sum b{color:var(--ink);font-size:34px}
@@ -134,6 +142,7 @@ kbd{font:600 12px/1 Archivo,sans-serif;padding:4px 6px;border-radius:6px;border:
 <section class="view" id="v-rapida">
   <div class="qa">
     <div class="calcbox">
+      <div class="atabs" id="qTabs"></div>
       <div class="disp" id="qDisp"><div class="ex" id="qEx"></div><output class="rs big num" id="qRs">$ 0</output><div class="ht" id="qHt"></div></div>
       <div class="freq" id="qFreq"></div>
       <div class="pad" id="qPad">
@@ -152,7 +161,7 @@ kbd{font:600 12px/1 Archivo,sans-serif;padding:4px 6px;border-radius:6px;border:
     </div>
   </div>
   <div class="pay">
-    <div class="tl"><span>Total a cobrar</span><span id="qMode"></span></div>
+    <div class="tl"><span id="qAccL">Total a cobrar</span><span id="qMode"></span></div>
     <output class="tot big num" id="qTot">$ 0</output>
     <div><span class="kl">Forma de pago</span><div class="seg" id="qMet"><button data-v="Efectivo" aria-pressed="true">Efectivo</button><button data-v="Nequi" aria-pressed="false">Nequi</button><button data-v="Daviplata" aria-pressed="false">Daviplata</button><button data-v="Transferencia" aria-pressed="false">Transf.</button></div></div>
     <div id="qCash"><span class="kl">Paga con</span><div class="kf"><span>$</span><input id="qRec" inputmode="numeric" placeholder="Exacto" aria-label="Paga con"></div><div class="bills" id="qBills"></div></div>
@@ -210,10 +219,11 @@ kbd{font:600 12px/1 Archivo,sans-serif;padding:4px 6px;border-radius:6px;border:
   @media (max-width:520px){.ln{grid-template-columns:auto auto minmax(0,1fr) 30px;grid-template-areas:"nm nm nm x" "st pu sb sb" "hn hn hn hn"}}
   </style>
   <div class="tk">
+    <div class="atabs" id="tTabs"></div>
     <label class="field"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/></svg><input id="qe" placeholder="Escribe la venta: 20 copias bn, 3 fotos 4x6, 1 certificado" autocomplete="off" aria-label="Escribir la venta en texto"><kbd>F3</kbd></label>
     <div class="qprev" id="qprev" hidden></div>
     <div class="paper">
-      <div class="rh"><b>Cuenta actual</b><span id="rhTime" class="num"></span></div>
+      <div class="rh"><b id="rhName">Cuenta actual</b><span id="rhTime" class="num"></span></div>
       <div id="lines"></div>
       <div class="rsum"><span id="nItems">0 artículos</span><span class="num" id="rSub">$ 0</span></div>
     </div>
@@ -657,8 +667,11 @@ function startLocal(msg){
 }
 function ready(){
   $('#boot').hidden=true;
-  try{const d=JSON.parse(localStorage.getItem(DK)||'null');if(d&&Array.isArray(d.lines)&&d.lines.length){T.lines=d.lines.filter(l=>l&&l.k);T.dto=d.dto||T.dto;T.metodo=d.metodo||'Efectivo';toast('Recuperé la cuenta que estaba abierta.')}}catch(e){}
-  $('#dto').value=T.dto.v||'';segSet('#dtoT',T.dto.tipo);segSet('#met',T.metodo);
+  let rec=0;
+  try{const d=JSON.parse(localStorage.getItem(DK)||'null');if(d&&Array.isArray(d.list)&&d.list.length){TA.list=d.list.map(a=>({...a,lines:(a.lines||[]).filter(l=>l&&l.k)}));TA.cur=Math.min(d.cur||0,TA.list.length-1)}else if(d&&Array.isArray(d.lines)&&d.lines.length)TA.list=[{id:uid('a'),name:'',lines:d.lines.filter(l=>l&&l.k),dto:d.dto,metodo:d.metodo}];rec+=TA.list.filter(a=>(a.lines||[]).length).length}catch(e){}
+  try{const d=JSON.parse(localStorage.getItem(QK)||'null');if(d&&Array.isArray(d.list)&&d.list.length){QA.list=d.list;QA.cur=Math.min(d.cur||0,QA.list.length-1)}rec+=QA.list.filter(a=>a.ex).length}catch(e){}
+  tLoad(TA.cur,true);qLoad(QA.cur,true);
+  if(rec)toast(rec===1?'Recuperé la cuenta que estaba abierta.':'Recuperé '+rec+' cuentas abiertas.');
   renderHeader();renderCat();renderTicket();route();
   setTimeout(()=>needPDF().catch(()=>{}),1500);
 }
@@ -712,9 +725,25 @@ function puCls(l){const p=l.p&&S.P.get(l.p);if(!(l.u>0))return'need';if(p&&p.pre
 const uVal=u=>u?Number(u).toLocaleString('es-CO'):'';
 function lineHTML(l,isNew){return`<div class="ln${isNew?' new':''}" data-k="${esc(l.k)}"><b class="nm">${esc(l.n)}</b><small class="hint">${esc(hintFor(l))}</small><div class="step"><button data-a="dec" aria-label="Menos">−</button><input data-a="q" class="num" inputmode="numeric" value="${l.q}" aria-label="Cantidad de ${esc(l.n)}"><button data-a="inc" aria-label="Más">+</button></div><label class="pu ${puCls(l)}"><span>$</span><input data-a="u" class="num" inputmode="numeric" value="${uVal(l.u)}" placeholder="Precio" aria-label="Precio unitario de ${esc(l.n)}"></label><span class="sb num">${fmt(l.q*l.u)}</span><button class="x" data-a="rm" aria-label="Quitar ${esc(l.n)}">×</button></div>`}
 const EMPTY='<div class="empty"><b>Lista para la próxima venta</b>Toca productos a la izquierda o escribe la venta arriba.<ul><li>Teclea <kbd>20</kbd> y toca “Copia” para agregar 20.</li><li><kbd>F3</kbd> y escribe “10 copias color, 2 fotos 4x6”.</li><li>Al cobrar, aprendo los precios que uses.</li></ul></div>';
-function renderTicket(newK){$('#lines').innerHTML=T.lines.length?T.lines.map(l=>lineHTML(l,l.k===newK)).join(''):EMPTY;updateTotals();saveDraft()}
+function renderTicket(newK){$('#lines').innerHTML=T.lines.length?T.lines.map(l=>lineHTML(l,l.k===newK)).join(''):EMPTY;updateTotals();renderTTabs();saveDraft()}
+/* cuentas en espera (caja) */
+const TA={list:[{id:uid('a'),name:''}],cur:0};
+const accLabel=(a,i)=>a.name||'Cuenta '+(i+1);
+function tSave(){const a=TA.list[TA.cur];a.lines=T.lines;a.dto=T.dto;a.metodo=T.metodo;a.recibido=T.recibido;a.undo=T.undo}
+function tLoad(i,quiet){TA.cur=i;const a=TA.list[i];T.lines=a.lines||[];T.dto=a.dto||{tipo:'$',v:0};T.metodo=a.metodo||'Efectivo';T.recibido=a.recibido||0;T.undo=a.undo||[];$('#dto').value=T.dto.v||'';segSet('#dtoT',T.dto.tipo);segSet('#met',T.metodo);$('#rec').value=uVal(T.recibido);if(!quiet)renderTicket()}
+function tSwitch(i){if(i===TA.cur||!TA.list[i])return;tSave();tLoad(i)}
+function tNew(){tSave();TA.list.push({id:uid('a'),name:''});tLoad(TA.list.length-1);toast('Cuenta nueva. La otra queda en espera.')}
+const tTot=a=>(a.lines||[]).reduce((s,l)=>s+l.q*l.u,0);
+function renderTTabs(){
+  const one=TA.list.length===1&&!TA.list[0].name;
+  $('#tTabs').innerHTML=(one?'':TA.list.map((a,i)=>{const cur=i===TA.cur,v=cur?T.lines.reduce((s,l)=>s+l.q*l.u,0):tTot(a);return`<div class="atab${cur?' on':''}"><button data-sw="${i}">${esc(accLabel(a,i))}${v?` <b class="num">${fmt(v)}</b>`:''}</button>${cur?`<button class="ae" data-rn="${i}" aria-label="Ponerle nombre" title="Ponerle nombre">✎</button>`:''}<button class="ax" data-cl="${i}" aria-label="Cerrar cuenta" title="Cerrar cuenta">×</button></div>`}).join(''))+`<button class="anew" data-new title="Atender a otro cliente sin perder esta cuenta (tecla N)">+ Otra cuenta</button>${one?`<button class="anew" data-rn="0" title="Ponerle nombre a esta cuenta">✎ Nombre</button>`:''}`;
+  $('#rhName').textContent=one?'Cuenta actual':accLabel(TA.list[TA.cur],TA.cur);
+}
+function tClose(i){const a=i===TA.cur?{lines:T.lines}:TA.list[i],lb=accLabel(TA.list[i],i),v=tTot(a);const doit=()=>{tSave();TA.list.splice(i,1);if(!TA.list.length)TA.list.push({id:uid('a'),name:''});let n=TA.cur;if(i<n)n--;else if(i===n)n=Math.max(0,n-1);tLoad(Math.min(n,TA.list.length-1))};if((a.lines||[]).length)confirmBox('Cerrar cuenta',`“${lb}” tiene ${v?fmt(v)+' ':'productos '}sin cobrar. ¿La borro?`,'Borrar cuenta',doit,true);else doit()}
+function renameAcc(cur,done){const el=modal(`<h2>Nombre de la cuenta</h2><p class="mut">Para reconocer al cliente mientras espera.</p><form id="rnF"><label class="fl">Nombre<input id="rnN" value="${esc(cur||'')}" placeholder="Ej: Señora de las fotos"></label><div class="mact"><button type="button" class="btn" data-close>Cancelar</button><button class="btn pri">Guardar</button></div></form>`);$('#rnF',el).onsubmit=e=>{e.preventDefault();const v=$('#rnN').value.trim();closeModal();done(v)}}
+$('#tTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.new!==undefined)tNew();else if(b.dataset.sw)tSwitch(+b.dataset.sw);else if(b.dataset.rn)renameAcc(TA.list[+b.dataset.rn].name,v=>{TA.list[+b.dataset.rn].name=v;renderTTabs();saveDraft()});else if(b.dataset.cl)tClose(+b.dataset.cl)});
 function refreshLine(row,l){row.querySelector('.sb').textContent=fmt(l.q*l.u);row.querySelector('.hint').textContent=hintFor(l);row.querySelector('.pu').className='pu '+puCls(l)}
-function saveDraft(){try{localStorage.setItem(DK,JSON.stringify({lines:T.lines,dto:T.dto,metodo:T.metodo}))}catch(e){}}
+function saveDraft(){try{tSave();localStorage.setItem(DK,JSON.stringify({v:2,cur:TA.cur,list:TA.list.map(a=>({id:a.id,name:a.name||'',lines:a.lines||[],dto:a.dto,metodo:a.metodo,recibido:a.recibido||0}))}))}catch(e){}}
 $('#lines').addEventListener('focusin',()=>{editSnap=false});
 $('#lines').addEventListener('input',e=>{
   const i=e.target,row=i.closest('.ln');if(!row)return;const l=T.lines.find(x=>x.k===row.dataset.k);if(!l)return;const p=l.p&&S.P.get(l.p);
@@ -805,8 +834,23 @@ function renderQuick(){
   else if(Q.rec>0&&tot>0){const df=Q.rec-tot;vu.className='vu'+(df<0?' falta':'');$('#qVuL').textContent=df<0?'Falta':'Vuelto';$('#qVuV').textContent=fmt(Math.abs(df))}
   else{vu.className='vu dim';$('#qVuL').textContent='Vuelto';$('#qVuV').textContent='$ 0'}
   const bl=bills(tot),key=bl.join();if(key!==qBillKey){qBillKey=key;$('#qBills').innerHTML=bl.map(v=>`<button data-v="${v}" class="num">${fmt(v)}</button>`).join('')}
-  $('#qGo').disabled=!(tot>0);segSet('#qMet',Q.metodo);
+  $('#qGo').disabled=!(tot>0);segSet('#qMet',Q.metodo);renderQTabs();qDraft();
 }
+/* cuentas en espera (calculadora) */
+const QA={list:[{id:uid('a'),name:''}],cur:0},QK='papelcalc.calc';
+function qSave(){const a=QA.list[QA.cur];a.ex=Q.ex;a.metodo=Q.metodo;a.rec=Q.rec;a.undo=Q.undo}
+function qLoad(i,quiet){QA.cur=i;const a=QA.list[i];Q.ex=a.ex||'';Q.metodo=a.metodo||'Efectivo';Q.rec=a.rec||0;Q.undo=a.undo||[];Q.ask=false;Q.lv=0;if(!quiet)Q.last=null;$('#qRec').value=uVal(Q.rec);if(!quiet)renderQuick()}
+function qSwitch(i){if(i===QA.cur||!QA.list[i])return;qSave();qLoad(i)}
+function qNew(){qSave();QA.list.push({id:uid('a'),name:''});qLoad(QA.list.length-1);toast('Cuenta nueva. La otra queda en espera.')}
+function qDraft(){try{qSave();localStorage.setItem(QK,JSON.stringify({cur:QA.cur,list:QA.list.map(a=>({id:a.id,name:a.name||'',ex:a.ex||'',metodo:a.metodo,rec:a.rec||0}))}))}catch(e){}}
+function renderQTabs(){
+  const one=QA.list.length===1&&!QA.list[0].name;
+  $('#qTabs').innerHTML=(one?'':QA.list.map((a,i)=>{const cur=i===QA.cur,ex=cur?Q.ex:a.ex||'',v=ex?Math.max(0,liveVal(ex)||0):0;return`<div class="atab${cur?' on':''}"><button data-sw="${i}" tabindex="-1">${esc(accLabel(a,i))}${v?` <b class="num">${fmt(v)}</b>`:''}</button>${cur?`<button class="ae" data-rn="${i}" tabindex="-1" aria-label="Ponerle nombre" title="Ponerle nombre">✎</button>`:''}<button class="ax" data-cl="${i}" tabindex="-1" aria-label="Cerrar cuenta" title="Cerrar cuenta">×</button></div>`}).join(''))+`<button class="anew" data-new tabindex="-1" title="Atender a otro cliente sin perder esta cuenta (tecla N)">+ Otra cuenta</button>${one?`<button class="anew" data-rn="0" tabindex="-1" title="Ponerle nombre a esta cuenta">✎ Nombre</button>`:''}`;
+  $('#qAccL').textContent=one?'Total a cobrar':'Total de '+accLabel(QA.list[QA.cur],QA.cur);
+}
+function qClose(i){const ex=i===QA.cur?Q.ex:QA.list[i].ex||'',lb=accLabel(QA.list[i],i),v=ex?Math.max(0,liveVal(ex)||0):0;const doit=()=>{qSave();QA.list.splice(i,1);if(!QA.list.length)QA.list.push({id:uid('a'),name:''});let n=QA.cur;if(i<n)n--;else if(i===n)n=Math.max(0,n-1);qLoad(Math.min(n,QA.list.length-1))};if(ex)confirmBox('Cerrar cuenta',`“${lb}” tiene ${fmt(v)} sin cobrar. ¿La borro?`,'Borrar cuenta',doit,true);else doit()}
+$('#qTabs').addEventListener('mousedown',e=>e.preventDefault());
+$('#qTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.new!==undefined)qNew();else if(b.dataset.sw)qSwitch(+b.dataset.sw);else if(b.dataset.rn)renameAcc(QA.list[+b.dataset.rn].name,v=>{QA.list[+b.dataset.rn].name=v;renderQuick()});else if(b.dataset.cl)qClose(+b.dataset.cl)});
 function renderQuickSide(){
   const ps=act().filter(p=>p.precio>0).sort((a,b)=>(b.usos||0)-(a.usos||0)).slice(0,10);
   $('#qFreq').innerHTML=ps.length?ps.map(p=>`<button type="button" data-pid="${esc(p.id)}" tabindex="-1" style="--cc:${catOf(p.cat)[2]}"><i></i>${esc(p.nombre)} <b class="num">${fmt(p.precio)}</b></button>`).join(''):'<span class="tip" style="margin:0">Cuando tus productos tengan precio, aparecen aquí para sumarlos con un toque.</span>';
@@ -828,7 +872,7 @@ function commitQuick(fd){
   const now=Date.now(),rec=fd?fd.abono:cash&&Q.rec>0?Q.rec:tot;
   const s={id:'v'+now.toString(36)+Math.random().toString(36).slice(2,5),t:now,fecha:ymd(new Date(now)),items:[{p:null,n:'Venta rápida',q:1,u:tot}],sub:tot,dto:null,total:tot,metodo:fd?'Fiado':Q.metodo,recibido:rec,vuelto:fd?0:Math.max(0,rec-tot),estado:'ok',fac:null,rapida:true,x:/[+\-*/%]/.test(Q.ex)?dispEx(Q.ex):''};
   if(fd){const d=addDebt(fd,s);s.fiado={id:d.id,nombre:d.nombre,det:fd.det||''}}
-  putSale(s);lastSale=s;Q.last={total:tot,vuelto:s.vuelto,metodo:s.metodo,t:now,s};Q.ex='';Q.rec=0;Q.ask=false;Q.undo=[];Q.metodo='Efectivo';$('#qRec').value='';
+  putSale(s);lastSale=s;QA.list[QA.cur].name='';Q.last={total:tot,vuelto:s.vuelto,metodo:s.metodo,t:now,s};Q.ex='';Q.rec=0;Q.ask=false;Q.undo=[];Q.metodo='Efectivo';$('#qRec').value='';
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   renderQuick();renderQuickSide();renderHeader();renderLast();
   toast(fd?'Fiado guardado: '+s.fiado.nombre+' debe '+fmt(saldoOf(S.deud[s.fiado.id]))+'.':'Guardada: '+fmt(tot)+(s.vuelto>0?' · vuelto '+fmt(s.vuelto):''),{label:'Anular',fn:()=>{anularVenta(s);if(Q.last&&Q.last.s===s)Q.last=null;renderQuick();renderQuickSide();renderHeader();toast('Venta anulada.')}});
@@ -848,7 +892,7 @@ $('#qRec').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault()
 $('#qBills').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;Q.rec=+b.dataset.v;$('#qRec').value=uVal(Q.rec);renderQuick();$('#qGo').focus()};
 $('#qGo').onclick=()=>commitQuick();
 $('#qFiado').onclick=qFiado;
-function qFiado(){const tot=qTotal();if(!(tot>0)){toast('Escribe una cuenta primero.');return}openFiado({total:tot,det:'',onSave:fd=>commitQuick(fd)})}$('#qClr').onclick=()=>qKey('C');
+function qFiado(){const tot=qTotal();if(!(tot>0)){toast('Escribe una cuenta primero.');return}openFiado({total:tot,det:'',nombre:QA.list[QA.cur].name,onSave:fd=>commitQuick(fd)})}$('#qClr').onclick=()=>qKey('C');
 
 /* entrada en texto */
 function optList(sel){return`<option value="">Producto nuevo</option>`+CATS.map(c=>{const ps=act().filter(p=>p.cat===c[0]);return ps.length?`<optgroup label="${c[1]}">${ps.map(p=>`<option value="${esc(p.id)}"${p.id===sel?' selected':''}>${esc(p.nombre)}</option>`).join('')}</optgroup>`:''}).join('')}
@@ -886,7 +930,7 @@ function checkout(inv,fia){
   const t=totals();
   if(!fia&&T.metodo==='Efectivo'&&T.recibido>0&&T.recibido<t.total){toast('Con '+fmt(T.recibido)+' faltan '+fmt(t.total-T.recibido)+'.');return}
   const qs=[];for(const l of T.lines){const p=l.p&&S.P.get(l.p);if(!p||!(p.precio>0))continue;const sug=priceFor(p,l.q);if(l.u!==sug)qs.push({l,p,sug,choice:'una'})}
-  const go=()=>fia?openFiado({total:t.total,det:T.lines.map(l=>l.q+' '+l.n).join(', '),onSave:fd=>commit(false,qs,fd)}):commit(inv,qs);
+  const go=()=>fia?openFiado({total:t.total,det:T.lines.map(l=>l.q+' '+l.n).join(', '),nombre:TA.list[TA.cur].name,onSave:fd=>commit(false,qs,fd)}):commit(inv,qs);
   qs.length?askLearn(qs,go):go();
 }
 function askLearn(qs,done){
@@ -906,7 +950,7 @@ function commit(inv,qs,fd){
     else if(q&&q.choice==='tramo'){p.tramos=(p.tramos||[]).filter(x=>x.min!==l.q).concat({min:l.q,precio:l.u}).sort((a,b)=>a.min-b.min);learned.push(p.nombre+' desde '+l.q)}
     p.usos=(p.usos||0)+1;p.vendidas=(p.vendidas||0)+l.q;p.ult=now;p.log=[...(p.log||[]),{q:l.q,u:l.u,t:now}].slice(-30);saveProd(p);
   }
-  putSale(s);lastSale=s;clearTicket(false);T.metodo='Efectivo';segSet('#met','Efectivo');updateTotals();saveDraft();
+  putSale(s);lastSale=s;TA.list[TA.cur].name='';clearTicket(false);T.metodo='Efectivo';segSet('#met','Efectivo');updateTotals();saveDraft();
   renderLast();renderHeader();renderCat();
   if(fd)toast('Fiado guardado: '+s.fiado.nombre+' debe '+fmt(saldoOf(S.deud[s.fiado.id]))+'.');
   else toast('Venta guardada: '+fmt(s.total)+(s.vuelto>0?' · vuelto '+fmt(s.vuelto):''),inv?null:{label:'Factura',fn:()=>openInvoice(s)});
@@ -1081,8 +1125,8 @@ function addDebt(fd,sale){
 }
 function anularVenta(s){patchSale(s,{estado:'anulada',anT:Date.now()});if(s.fiado){const d=S.deud[s.fiado.id];if(d){d.movs.forEach(m=>{if(m.venta===s.id)m.anulada=true});savePerson(d)}}renderBadge();if(view==='fiados')renderFiados()}
 function renderBadge(){const n=Object.values(S.deud).filter(d=>saldoOf(d)>0).length;$('#fBadge').textContent=n?n:''}
-function openFiado({total,det,onSave}){
-  const el=modal(`<h2>Queda debiendo</h2><p class="mut">Total de la venta: <b class="num">${fmt(total)}</b></p><form id="fdF" autocomplete="off"><label class="fl">Nombre de quien debe<input id="fdN" list="fdL" placeholder="Ej: Carlos, el de la tienda"></label><datalist id="fdL">${Object.values(S.deud).map(d=>`<option value="${esc(d.nombre)}"></option>`).join('')}</datalist><label class="fl">Qué pidió (opcional)<textarea id="fdD" rows="3" placeholder="Ej: 20 copias, 2 fotos 4x6">${esc(det||'')}</textarea></label><label class="fl">Abona ahora (opcional)<input id="fdA" inputmode="numeric" placeholder="$ 0"></label><p class="fdS" id="fdS"></p><div class="mact"><button type="button" class="btn" data-close>Cancelar</button><button class="btn pri">Guardar fiado</button></div></form>`);
+function openFiado({total,det,onSave,nombre}){
+  const el=modal(`<h2>Queda debiendo</h2><p class="mut">Total de la venta: <b class="num">${fmt(total)}</b></p><form id="fdF" autocomplete="off"><label class="fl">Nombre de quien debe<input id="fdN" list="fdL" value="${esc(nombre||'')}" placeholder="Ej: Carlos, el de la tienda"></label><datalist id="fdL">${Object.values(S.deud).map(d=>`<option value="${esc(d.nombre)}"></option>`).join('')}</datalist><label class="fl">Qué pidió (opcional)<textarea id="fdD" rows="3" placeholder="Ej: 20 copias, 2 fotos 4x6">${esc(det||'')}</textarea></label><label class="fl">Abona ahora (opcional)<input id="fdA" inputmode="numeric" placeholder="$ 0"></label><p class="fdS" id="fdS"></p><div class="mact"><button type="button" class="btn" data-close>Cancelar</button><button class="btn pri">Guardar fiado</button></div></form>`);
   const sum=()=>{const ab=toNum($('#fdA').value),d=findPerson($('#fdN').value||''),prev=saldoOf(d),debe=Math.max(0,total-ab);$('#fdS').textContent=(ab>=total?'Si paga todo, usa Cobrar.':'Queda debiendo '+fmt(debe)+'.')+(prev>0?' Ya debía '+fmt(prev)+': en total deberá '+fmt(prev+debe)+'.':'')};
   $('#fdF',el).addEventListener('input',sum);sum();
   $('#fdF',el).onsubmit=e=>{e.preventDefault();const n=$('#fdN').value.trim(),ab=toNum($('#fdA').value);if(!n){toast('Escribe el nombre de quien debe.');$('#fdN').focus();return}if(ab>=total){toast('Si paga todo, usa Cobrar.');return}const det=$('#fdD').value.trim();closeModal();onSave({nombre:n,det,total,abono:ab})};
@@ -1202,7 +1246,7 @@ function modal(html,o={}){closeModal();const ov=document.createElement('div');ov
 function closeModal(){if(!MOD)return;const m=MOD;MOD=null;m.ov.remove();try{m.back&&m.back.focus&&m.back.focus()}catch(e){}}
 function confirmBox(title,msg,ok,fn,danger){const el=modal(`<h2>${esc(title)}</h2><p>${esc(msg)}</p><div class="mact"><button class="btn" data-close>Cancelar</button><button class="btn ${danger?'dng':'pri'}" id="cbOk">${esc(ok)}</button></div>`);$('#cbOk',el).onclick=()=>{closeModal();fn()}}
 function toast(msg,actn){const t=document.createElement('div');t.className='toast';const sp=document.createElement('span');sp.textContent=msg;t.appendChild(sp);if(actn){const b=document.createElement('button');b.textContent=actn.label;b.onclick=()=>{t.remove();actn.fn()};t.appendChild(b)}const box=$('#toasts');while(box.children.length>2)box.firstElementChild.remove();box.appendChild(t);const ms=actn?7000:4200;setTimeout(()=>t.classList.add('out'),ms-400);setTimeout(()=>t.remove(),ms)}
-const KEYS=[['F2','Buscar producto (Caja)'],['Número + clic','Agregar esa cantidad (ej. 20 y luego Copia)'],['F3','Escribir la venta en texto'],['F4','Cobrar y guardar'],['Enter en “Paga con”','Cobrar'],['F8','Factura de la cuenta o de la última venta'],['F9','Cuenta suelta'],['Esc','Cerrar ventana o limpiar la cuenta'],['Ctrl + Z','Deshacer el último cambio de la cuenta'],['F','Fiado: la persona queda debiendo (Caja y Calculadora)'],['Alt + 1 a 6','Calculadora, Caja, Historial, Deben, Precios, Ajustes'],['Calculadora: números y + − × ÷','Escribe la cuenta con el teclado numérico'],['Calculadora: punto','Agrega 000'],['Calculadora: Enter','Pide con cuánto paga; otro Enter guarda'],['?','Ver esta ayuda']];
+const KEYS=[['F2','Buscar producto (Caja)'],['Número + clic','Agregar esa cantidad (ej. 20 y luego Copia)'],['F3','Escribir la venta en texto'],['F4','Cobrar y guardar'],['Enter en “Paga con”','Cobrar'],['F8','Factura de la cuenta o de la última venta'],['F9','Cuenta suelta'],['Esc','Cerrar ventana o limpiar la cuenta'],['Ctrl + Z','Deshacer el último cambio de la cuenta'],['F','Fiado: la persona queda debiendo (Caja y Calculadora)'],['N','Otra cuenta: deja esta en espera y atiende a otro cliente'],['Re Pág / Av Pág','Cambiar entre cuentas en espera'],['Alt + 1 a 6','Calculadora, Caja, Historial, Deben, Precios, Ajustes'],['Calculadora: números y + − × ÷','Escribe la cuenta con el teclado numérico'],['Calculadora: punto','Agrega 000'],['Calculadora: Enter','Pide con cuánto paga; otro Enter guarda'],['?','Ver esta ayuda']];
 function help(){modal(`<h2>Atajos de teclado</h2><div class="keys">${KEYS.map(([k,v])=>`<kbd>${esc(k)}</kbd><span>${esc(v)}</span>`).join('')}</div><div class="mact"><button class="btn pri" data-close>Entendido</button></div>`)}
 $('#helpBtn').onclick=help;
 
@@ -1231,10 +1275,14 @@ document.addEventListener('keydown',e=>{
     let m=null;if(/^\d$/.test(k))m=k;else if(k.length===1&&'+-*/%()='.includes(k))m=k;else if(k==='x'||k==='X')m='*';else if(k==='.'||k===',')m='000';else if(k==='Backspace')m='B';else if(k==='Delete')m='C';
     else if(k==='Enter'){e.preventDefault();qEnter();return}
     else if(k==='f'||k==='F'){e.preventDefault();qFiado();return}
+    else if(k==='n'||k==='N'){e.preventDefault();qNew();return}
+    else if(k==='PageDown'||k==='PageUp'){e.preventDefault();if(QA.list.length>1)qSwitch((QA.cur+(k==='PageDown'?1:-1)+QA.list.length)%QA.list.length);return}
     if(m){e.preventDefault();Q.ask=false;qKey(m);hit(m)}return;
   }
   if(view!=='caja')return;
   if(k==='f'||k==='F'){e.preventDefault();checkout(false,true);return}
+  if(k==='n'||k==='N'){e.preventDefault();tNew();return}
+  if(k==='PageDown'||k==='PageUp'){e.preventDefault();if(TA.list.length>1)tSwitch((TA.cur+(k==='PageDown'?1:-1)+TA.list.length)%TA.list.length);return}
   if(/^\d$/.test(k)){e.preventDefault();if(pendQ.length<5)pendQ+=k;updateQ();return}
   if(k==='Backspace'&&pendQ){e.preventDefault();pendQ=pendQ.slice(0,-1);updateQ()}
 });
