@@ -342,7 +342,7 @@ export class DocSession {
 
   /** Cambia {{viejo}} y {{viejo__x}} por {{nuevo}} y {{nuevo__x}} en todo el documento. */
   renameKey(oldKey: string, newKey: string) {
-    const re = new RegExp(`\\{\\{${oldKey}(__[a-z]+)?\\}\\}`, 'g')
+    const re = new RegExp(`\\{\\{${oldKey}(__[a-z0-9]+)?\\}\\}`, 'g')
     for (const p of this.parts) {
       for (const t of Array.from(p.doc.getElementsByTagNameNS(W, 't'))) {
         const s = t.textContent ?? ''
@@ -353,7 +353,7 @@ export class DocSession {
 
   /** Quita todas las apariciones de un campo y deja una línea. */
   removeKey(key: string, filler = '__________') {
-    const re = new RegExp(`\\{\\{${key}(__[a-z]+)?\\}\\}`, 'g')
+    const re = new RegExp(`\\{\\{${key}(__[a-z0-9]+)?\\}\\}`, 'g')
     for (const p of this.parts) {
       for (const t of Array.from(p.doc.getElementsByTagNameNS(W, 't'))) {
         const s = t.textContent ?? ''

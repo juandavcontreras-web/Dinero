@@ -79,7 +79,7 @@ export function DocPreview({
   }, [])
 
   return (
-    <div ref={outer} className={cx('doc-preview relative min-h-[240px] overflow-x-hidden rounded-xl bg-slate-200/70', className)}>
+    <div ref={outer} className={cx('doc-preview relative min-h-[240px] overflow-x-auto rounded-xl bg-slate-200/70', className)}>
       <div ref={styles} />
       <div ref={body} className={cx(state !== 'ok' && 'hidden')} />
       {state === 'idle' && <div className="flex h-60 items-center justify-center px-6 text-center text-sm text-slate-500">{emptyText}</div>}

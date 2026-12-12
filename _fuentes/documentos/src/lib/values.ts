@@ -40,6 +40,14 @@ export const VARIANTS: Record<FieldType, { id: string; label: string }[]> = {
   multiple: [{ id: '', label: 'Opciones separadas por coma' }],
 }
 
+/** Variantes de un campo; las listas suman una casilla por cada opción ({{campo__op1}}, {{campo__op2}}…). */
+export function variantsFor(f: Pick<Field, 'type' | 'options'>): { id: string; label: string }[] {
+  const base = VARIANTS[f.type]
+  if ((f.type === 'lista' || f.type === 'multiple') && f.options?.length)
+    return [...base, ...f.options.map((o, i) => ({ id: `op${i + 1}`, label: `Casilla «${o}»` }))]
+  return base
+}
+
 export function tagFor(key: string, variant = '') {
   return variant ? `${key}__${variant}` : key
 }
@@ -54,8 +62,8 @@ export function tagLabel(tag: string, fields: Field[]): string {
   const f = fields.find((x) => x.key === key)
   if (!f) return tag
   if (!variant) return f.label
-  const v = VARIANTS[f.type].find((x) => x.id === variant)
-  return `${f.label} · ${v ? v.label.toLowerCase() : variant}`
+  const v = variantsFor(f).find((x) => x.id === variant)
+  return `${f.label} · ${v ? v.label.charAt(0).toLowerCase() + v.label.slice(1) : variant}`
 }
 
 // ---------------- Números en letras ----------------
@@ -211,6 +219,13 @@ function asText(v: FieldValue | undefined): string {
 
 /** Texto final de un campo en una variante. */
 export function renderValue(f: Field, v: FieldValue | undefined, variant = ''): string {
+  // Casilla de una opción de la lista: marcada si esa opción fue elegida
+  const op = /^op(\d+)$/.exec(variant)
+  if (op && (f.type === 'lista' || f.type === 'multiple')) {
+    const opt = f.options?.[Number(op[1]) - 1]
+    const on = opt != null && (Array.isArray(v) ? v.includes(opt) : v === opt)
+    return on ? (f.checkedText ?? '☑') : (f.uncheckedText ?? '☐')
+  }
   let out = ''
   switch (f.type) {
     case 'casilla':
@@ -252,7 +267,7 @@ export function buildData(fields: Field[], values: Record<string, FieldValue>): 
   const data: Record<string, string> = {}
   for (const f of fields) {
     const v = f.locked ? defaultValueFor(f) : values[f.key]
-    for (const variant of VARIANTS[f.type]) data[tagFor(f.key, variant.id)] = renderValue(f, v, variant.id)
+    for (const variant of variantsFor(f)) data[tagFor(f.key, variant.id)] = renderValue(f, v, variant.id)
   }
   return data
 }

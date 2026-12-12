@@ -216,7 +216,7 @@ export default function EditorPlantilla() {
     if (f.key !== oldKey) {
       if (tpl.source === 'word') mutate((s) => s.renameKey(oldKey, f.key))
       else if (tpl.design) {
-        const re = new RegExp(`\\{\\{${oldKey}(__[a-z]+)?\\}\\}`, 'g')
+        const re = new RegExp(`\\{\\{${oldKey}(__[a-z0-9]+)?\\}\\}`, 'g')
         update({ design: mapDesignText(tpl.design, (s) => s.replace(re, (_m, v = '') => `{{${f.key}${v}}}`)) })
       }
     }
@@ -239,7 +239,7 @@ export default function EditorPlantilla() {
     if (used) {
       if (tpl.source === 'word') mutate((s) => s.removeKey(f.key))
       else if (design) {
-        const re = new RegExp(`\\{\\{${f.key}(__[a-z]+)?\\}\\}`, 'g')
+        const re = new RegExp(`\\{\\{${f.key}(__[a-z0-9]+)?\\}\\}`, 'g')
         design = mapDesignText(design, (s) => s.replace(re, '__________'))
       }
     }
@@ -460,7 +460,7 @@ export default function EditorPlantilla() {
                     </p>
                   </Card>
                   <div className="rounded-xl bg-slate-200/70 p-3 sm:p-6">
-                    <div className="mx-auto max-w-[820px] rounded-md bg-white px-5 py-6 shadow-sm sm:px-12 sm:py-10">
+                    <div className="mx-auto max-w-[820px] overflow-x-auto rounded-md bg-white px-5 py-6 shadow-sm sm:px-12 sm:py-10">
                       {model && <DocumentMap model={model} fields={tpl.fields} onSelect={onSelect} onEmpty={onEmpty} onChip={setChip} onInvalid={(m) => toast(m, 'info')} />}
                     </div>
                   </div>
@@ -500,6 +500,9 @@ export default function EditorPlantilla() {
                 </Button>
               </Card>
               <DocPreview data={previewData} tagLabels={sample ? undefined : (t) => tagLabel(t, tpl.fields)} />
+              <p className="mt-2 text-xs text-slate-500">
+                Vista aproximada: algunos logos o cuadros flotantes pueden no verse aquí, pero sí salen en el Word descargado.
+              </p>
             </div>
           )}
 

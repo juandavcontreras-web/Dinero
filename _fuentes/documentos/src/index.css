@@ -108,6 +108,13 @@ body {
 .docmap .chip:hover {
   background: #bfdbfe;
 }
+.docmap td .chip {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
 .docmap .chip.unknown {
   background: #fef3c7;
   color: #92400e;
@@ -117,6 +124,9 @@ body {
   cursor: pointer;
   border-radius: 4px;
   color: transparent;
+  min-height: 1.2em;
+  width: 100%;
+  padding: 0 2px;
 }
 .docmap .empty-para:hover {
   background: #eff6ff;

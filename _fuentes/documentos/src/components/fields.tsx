@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, ChevronDown, Lock, Plus, Search, Sparkles, Trash2 }
 import { useEffect, useMemo, useState } from 'react'
 import type { Field, FieldType } from '../lib/types'
 import { cx, slugKey, uniqueKey } from '../lib/util'
-import { COMMON_FIELDS, TYPE_LABEL, VARIANTS, guessType, tagFor } from '../lib/values'
+import { COMMON_FIELDS, TYPE_LABEL, guessType, tagFor, variantsFor } from '../lib/values'
 import { newField } from '../lib/templates'
 import { Badge, Button, FormField, Modal, Select, TextArea, TextInput, Toggle } from './ui'
 
@@ -209,6 +209,17 @@ export function FieldEditor({
           <FormField label="Opciones" hint="Escribe una opción por renglón." className="sm:col-span-2">
             <TextArea value={optText} onChange={(e) => setOptText(e.target.value)} rows={4} />
           </FormField>
+        )}
+
+        {(f.type === 'lista' || f.type === 'multiple') && (
+          <>
+            <FormField label="Marca de la opción elegida" hint="Para formatos con una casilla por opción. Ej. ☑ o X">
+              <TextInput value={f.checkedText ?? '☑'} onChange={(e) => set({ checkedText: e.target.value })} />
+            </FormField>
+            <FormField label="Marca de las demás opciones" hint="Ej. ☐ o vacío.">
+              <TextInput value={f.uncheckedText ?? '☐'} onChange={(e) => set({ uncheckedText: e.target.value })} />
+            </FormField>
+          </>
         )}
 
         {f.type === 'fecha' && (
@@ -417,8 +428,7 @@ export function FieldPicker({
 
   const filtered = useMemo(() => fields.filter((f) => f.label.toLowerCase().includes(q.toLowerCase())), [fields, q])
   const chosen = mode === 'existente' ? filtered.find((f) => f.id === pick) : undefined
-  const variantType: FieldType = chosen ? chosen.type : type
-  const variants = VARIANTS[variantType]
+  const variants = variantsFor(chosen ?? { type, options: undefined })
 
   const submit = () => {
     if (mode === 'existente') {

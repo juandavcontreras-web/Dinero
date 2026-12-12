@@ -199,11 +199,13 @@ function Para({
     return (
       <div
         data-para={para.id}
-        className="empty-para flex select-none items-center gap-1 px-1 text-xs"
+        className="empty-para flex select-none items-center"
         title="Clic para poner un campo aquí"
+        aria-label="Poner un campo aquí"
+        role="button"
         onClick={(e) => onEmpty(para.id, (e.currentTarget as HTMLElement).getBoundingClientRect())}
       >
-        <Plus size={12} /> poner campo aquí
+        <Plus size={12} />
       </div>
     )
   }
@@ -246,7 +248,7 @@ function Para({
           data-s={r.start + s}
           data-len={m[0].length}
           contentEditable={false}
-          title={known ? 'Clic para cambiar o quitar' : 'Este campo no existe en la lista. Clic para arreglarlo.'}
+          title={known ? `${tagLabel(tag, fields)} · clic para cambiar o quitar` : 'Este campo no existe en la lista. Clic para arreglarlo.'}
           onClick={(e) => onChip({ paraId: para.id, start: r.start + s, tag, rect: (e.currentTarget as HTMLElement).getBoundingClientRect() })}
         >
           {known ? tagLabel(tag, fields) : tag}

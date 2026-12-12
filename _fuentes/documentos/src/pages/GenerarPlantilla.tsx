@@ -189,15 +189,18 @@ export default function GenerarPlantilla() {
           <div className="lg:sticky lg:top-6">
             <div className="mb-2 flex items-center justify-between">
               <h2 className="text-sm font-semibold text-slate-700">Vista previa en vivo</h2>
-              <span className="text-xs text-slate-400">PDF en la fase 6</span>
+              <span className="text-xs text-slate-400">Vista aproximada</span>
             </div>
             {fillError ? (
               <Card className="flex items-start gap-3 p-4 text-sm text-amber-800">
                 <AlertTriangle size={18} className="mt-0.5 shrink-0" /> {fillError}
               </Card>
             ) : (
-              <DocPreview data={preview} className="lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto" />
+              <DocPreview data={preview} className="lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto" />
             )}
+            <p className="mt-2 text-xs text-slate-500">
+              Aquí algunos logos o cuadros flotantes pueden no verse o correrse un poco. El Word que se descarga conserva el diseño original.
+            </p>
           </div>
         </div>
       </div>
