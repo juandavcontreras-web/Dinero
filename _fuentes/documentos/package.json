@@ -1,0 +1,32 @@
+{
+  "name": "documentos",
+  "private": true,
+  "version": "0.3.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit -p . && vite build",
+    "publicar": "tsc --noEmit -p . && vite build --outDir ../../documentos --emptyOutDir",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "docx-preview": "^0.4.1",
+    "docxtemplater": "^3.71.3",
+    "idb": "^8.0.4",
+    "jszip": "^3.10.2",
+    "lucide-react": "^1.91.0",
+    "pizzip": "^3.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  }
+}
