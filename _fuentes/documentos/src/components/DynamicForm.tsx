@@ -1,5 +1,6 @@
 // Formulario que se arma solo con los campos de la plantilla.
 import { Lock } from 'lucide-react'
+import { Fragment, type ReactNode } from 'react'
 import type { Field, FieldValue } from '../lib/types'
 import { cx } from '../lib/util'
 import { renderValue } from '../lib/values'
@@ -10,11 +11,17 @@ export function DynamicForm({
   values,
   errors,
   onChange,
+  notes = {},
+  badges = {},
 }: {
   fields: Field[]
   values: Record<string, FieldValue>
   errors: Record<string, string>
   onChange: (key: string, v: FieldValue) => void
+  /** Mensaje que se muestra debajo de un campo, a lo ancho */
+  notes?: Record<string, ReactNode>
+  /** Etiqueta pequeña junto al nombre del campo */
+  badges?: Record<string, string>
 }) {
   const groups: { name: string; fields: Field[] }[] = []
   for (const f of fields) {
@@ -34,7 +41,10 @@ export function DynamicForm({
           {g.name && <legend className="mb-3 w-full border-b border-slate-200 pb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">{g.name}</legend>}
           <div className="grid gap-4 sm:grid-cols-2">
             {g.fields.map((f) => (
-              <Input key={f.id} f={f} value={values[f.key]} error={errors[f.key]} onChange={(v) => onChange(f.key, v)} />
+              <Fragment key={f.id}>
+                <Input f={f} value={values[f.key]} error={errors[f.key]} badge={badges[f.key]} onChange={(v) => onChange(f.key, v)} />
+                {notes[f.key] && <div className="sm:col-span-2">{notes[f.key]}</div>}
+              </Fragment>
             ))}
           </div>
         </fieldset>
@@ -43,9 +53,17 @@ export function DynamicForm({
   )
 }
 
-function Input({ f, value, error, onChange }: { f: Field; value: FieldValue | undefined; error?: string; onChange: (v: FieldValue) => void }) {
+function Input({ f, value, error, badge, onChange }: { f: Field; value: FieldValue | undefined; error?: string; badge?: string; onChange: (v: FieldValue) => void }) {
   const id = `f-${f.id}`
   const wide = f.type === 'parrafo' || f.type === 'multiple' || (f.type === 'texto' && /direcci|nombre|correo/i.test(f.label))
+  const label = badge ? (
+    <>
+      {f.label}
+      <span className="ml-2 rounded-full bg-blue-50 px-1.5 py-0.5 align-middle text-[11px] font-medium text-blue-700">{badge}</span>
+    </>
+  ) : (
+    f.label
+  )
   const s = typeof value === 'string' ? value : ''
 
   if (f.locked) {
@@ -127,7 +145,7 @@ function Input({ f, value, error, onChange }: { f: Field; value: FieldValue | un
   }
 
   return (
-    <FormField label={f.label} htmlFor={id} required={f.required} error={error} hint={f.help} className={cx(wide && 'sm:col-span-2')}>
+    <FormField label={label} htmlFor={id} required={f.required} error={error} hint={f.help} className={cx(wide && 'sm:col-span-2')}>
       {control}
     </FormField>
   )

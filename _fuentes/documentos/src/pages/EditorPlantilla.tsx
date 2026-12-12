@@ -220,7 +220,24 @@ export default function EditorPlantilla() {
         update({ design: mapDesignText(tpl.design, (s) => s.replace(re, (_m, v = '') => `{{${f.key}${v}}}`)) })
       }
     }
-    setTpl((t) => (t ? { ...t, fields: t.fields.map((x) => (x.id === f.id ? f : x)) } : t))
+    setTpl((t) => {
+      if (!t) return t
+      let fields = t.fields.map((x) => (x.id === f.id ? f : x))
+      let presets = t.presets
+      if (f.key !== oldKey) {
+        // El nombre interno cambió: se actualiza en los datos guardados y en los campos que lo llenan
+        const ren = (k: string) => (k === oldKey ? f.key : k)
+        fields = fields.map((x) => ({ ...x, remember: x.remember?.map(ren), writeTo: x.writeTo ? ren(x.writeTo) : x.writeTo }))
+        if (presets)
+          presets = Object.fromEntries(
+            Object.entries(presets).map(([drv, byOpt]) => [
+              ren(drv),
+              Object.fromEntries(Object.entries(byOpt).map(([opt, vals]) => [opt, Object.fromEntries(Object.entries(vals).map(([k, v]) => [ren(k), v]))])),
+            ]),
+          )
+      }
+      return { ...t, fields, presets }
+    })
     touch()
     setEditing(null)
   }
@@ -243,7 +260,15 @@ export default function EditorPlantilla() {
         design = mapDesignText(design, (s) => s.replace(re, '__________'))
       }
     }
-    setTpl((t) => (t ? { ...t, design, fields: t.fields.filter((x) => x.id !== f.id) } : t))
+    setTpl((t) => {
+      if (!t) return t
+      const fields = t.fields
+        .filter((x) => x.id !== f.id)
+        .map((x) => ({ ...x, remember: x.remember?.filter((k) => k !== f.key), writeTo: x.writeTo === f.key ? undefined : x.writeTo }))
+      const presets = t.presets ? { ...t.presets } : undefined
+      if (presets) delete presets[f.key]
+      return { ...t, design, fields, presets }
+    })
     touch()
     setEditing(null)
   }
@@ -354,7 +379,7 @@ export default function EditorPlantilla() {
       </div>
     )
 
-  const unplaced = tpl.fields.filter((f) => !counts.get(f.key)).length
+  const unplaced = tpl.fields.filter((f) => !counts.get(f.key) && !f.remember?.length && !f.writeTo).length
   const categories = Array.from(new Set(['General', ...all.map((t) => t.category).filter(Boolean)]))
 
   const fieldsPanel = (
@@ -627,7 +652,7 @@ export default function EditorPlantilla() {
               {fieldsPanel}
               {unplaced > 0 && (
                 <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                  {unplaced === 1 ? 'Hay 1 campo' : `Hay ${unplaced} campos`} sin ubicar en el documento. Igual aparecen en el formulario; se usarán con las reglas de la fase 4.
+                  {unplaced === 1 ? 'Hay 1 campo' : `Hay ${unplaced} campos`} sin ubicar en el documento. Igual aparecen en el formulario, pero no se escriben en el Word.
                 </p>
               )}
             </Card>
@@ -648,7 +673,25 @@ export default function EditorPlantilla() {
         onClose={() => setPending(null)}
       />
       {editing && (
-        <FieldEditor field={editing} fields={tpl.fields} usedCount={counts.get(editing.key) ?? 0} onSave={saveField} onDelete={removeField} onClose={() => setEditing(null)} />
+        <FieldEditor
+          field={editing}
+          fields={tpl.fields}
+          usedCount={counts.get(editing.key) ?? 0}
+          onSave={saveField}
+          onDelete={removeField}
+          onClose={() => setEditing(null)}
+          saved={tpl.presets?.[editing.key]}
+          onClearSaved={(opt) => {
+            setTpl((t) => {
+              if (!t?.presets?.[editing.key]) return t
+              const byOpt = { ...t.presets[editing.key] }
+              delete byOpt[opt]
+              return { ...t, presets: { ...t.presets, [editing.key]: byOpt } }
+            })
+            touch()
+            toast(`Se borró lo guardado para «${opt}».`)
+          }}
+        />
       )}
       {suggestions && <SuggestionsModal open suggestions={suggestions} fields={tpl.fields} onApply={applySuggestions} onClose={() => setSuggestions(null)} />}
       {chip && (

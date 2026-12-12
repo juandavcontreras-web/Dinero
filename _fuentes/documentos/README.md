@@ -18,6 +18,9 @@ Como esta carpeta empieza con `_`, GitHub Pages no la publica.
   pesos, número en letras, mayúsculas).
 - **Generar documentos**: formulario que se arma solo, validación, vista previa en vivo y
   descarga del Word lleno.
+- **Datos que se recuerdan por opción**: una lista (por ejemplo «Tipo de diagnóstico») puede
+  llenar otros campos con lo último que se usó para esa opción. Se guarda al generar
+  (gana la última edición). Las listas también pueden marcar ☑/☐ una casilla por opción.
 - **Biblioteca, historial, inicio y configuración**: favoritas, categorías, duplicar,
   eliminar, buscar documentos, reutilizar datos, copia de seguridad.
 

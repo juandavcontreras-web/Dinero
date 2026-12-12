@@ -29,7 +29,14 @@ export interface Field {
   onlyDigits?: boolean
   checkedText?: string
   uncheckedText?: string
+  /** Lista u opción múltiple: campos que se recuerdan según la opción elegida */
+  remember?: string[]
+  /** Lista u opción múltiple: campo donde se escribe la opción elegida si aún no hay nada guardado */
+  writeTo?: string
 }
+
+/** Datos guardados por opción: presets[campoQueControla][opción][campo] = valor */
+export type Presets = Record<string, Record<string, Record<string, FieldValue>>>
 
 export type PaperSize = 'carta' | 'media_carta' | 'a4' | 'oficio' | 'personalizado'
 export type Align = 'left' | 'center' | 'right' | 'both'
@@ -86,6 +93,7 @@ export interface Template {
   updatedAt: number
   uses: number
   lastUsedAt?: number
+  presets?: Presets
 }
 
 export interface GeneratedDoc {

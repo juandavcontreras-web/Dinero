@@ -80,7 +80,11 @@ export function FieldsPanel({
                     <span>{TYPE_LABEL[f.type]}</span>
                     {f.section && <span>· {f.section}</span>}
                     {showUsage &&
-                      (used ? (
+                      (f.remember?.length || f.writeTo ? (
+                        <Badge tone="green" className="!py-0">
+                          llena {f.remember?.length ?? 1} {(f.remember?.length ?? 1) === 1 ? 'dato' : 'datos'}
+                        </Badge>
+                      ) : used ? (
                         <Badge tone="blue" className="!py-0">
                           {used === 1 ? 'en 1 sitio' : `en ${used} sitios`}
                         </Badge>
@@ -116,6 +120,8 @@ export function FieldEditor({
   onSave,
   onDelete,
   onClose,
+  saved,
+  onClearSaved,
 }: {
   field: Field | null
   fields: Field[]
@@ -123,6 +129,9 @@ export function FieldEditor({
   onSave: (f: Field, oldKey: string) => void
   onDelete: (f: Field) => void
   onClose: () => void
+  /** Datos ya guardados por opción para este campo */
+  saved?: Record<string, Record<string, unknown>>
+  onClearSaved?: (option: string) => void
 }) {
   const [f, setF] = useState<Field | null>(field)
   const [keyTouched, setKeyTouched] = useState(false)
@@ -220,6 +229,62 @@ export function FieldEditor({
               <TextInput value={f.uncheckedText ?? '☐'} onChange={(e) => set({ uncheckedText: e.target.value })} />
             </FormField>
           </>
+        )}
+
+        {(f.type === 'lista' || f.type === 'multiple') && (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 sm:col-span-2">
+            <div className="text-sm font-semibold text-slate-900">Llenar otros datos según la opción elegida</div>
+            <p className="mb-3 mt-0.5 text-xs text-slate-600">
+              Marca los campos que dependen de esta opción. Al generar, se guarda lo que se escribió en ellos para esa opción; la próxima vez que la elijan,
+              se llenan solos con lo último guardado.
+            </p>
+            <div className="grid gap-1.5 sm:grid-cols-2">
+              {fields
+                .filter((x) => x.id !== f.id && x.type !== 'casilla')
+                .map((x) => {
+                  const on = (f.remember ?? []).includes(x.key)
+                  return (
+                    <label key={x.id} className="flex items-center gap-2 text-sm text-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        onChange={(e) => set({ remember: e.target.checked ? [...(f.remember ?? []), x.key] : (f.remember ?? []).filter((k) => k !== x.key) })}
+                      />
+                      {x.label}
+                    </label>
+                  )
+                })}
+            </div>
+            <FormField label="Si todavía no hay nada guardado, escribir la opción elegida en" className="mt-3">
+              <Select value={f.writeTo ?? ''} onChange={(e) => set({ writeTo: e.target.value || undefined })}>
+                <option value="">No escribirla en ningún campo</option>
+                {fields
+                  .filter((x) => x.id !== f.id && (x.type === 'texto' || x.type === 'parrafo'))
+                  .map((x) => (
+                    <option key={x.id} value={x.key}>
+                      {x.label}
+                    </option>
+                  ))}
+              </Select>
+            </FormField>
+            {saved && Object.keys(saved).length > 0 && (
+              <div className="mt-3">
+                <div className="mb-1.5 text-xs font-medium text-slate-600">Ya hay datos guardados para:</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {Object.keys(saved).map((k) => (
+                    <span key={k} className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs text-slate-700 ring-1 ring-slate-200">
+                      {k}
+                      {onClearSaved && (
+                        <button type="button" className="text-slate-400 hover:text-red-600" aria-label={`Borrar lo guardado para ${k}`} title="Borrar lo guardado" onClick={() => onClearSaved(k)}>
+                          ×
+                        </button>
+                      )}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         )}
 
         {f.type === 'fecha' && (

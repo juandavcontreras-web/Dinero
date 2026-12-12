@@ -1,5 +1,5 @@
 // Formulario dinámico + vista previa en vivo + descarga del Word lleno.
-import { AlertTriangle, ArrowLeft, Download, Eye, EyeOff, History, Loader2, PenTool, RotateCcw } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, BookmarkCheck, Download, Eye, EyeOff, History, Loader2, PenTool, RotateCcw } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { DocPreview } from '../components/DocPreview'
@@ -10,7 +10,7 @@ import { getDoc, getTemplate, listDocs, logActivity, saveDoc, saveTemplate } fro
 import { FillError, fillDocx } from '../lib/docx/fill'
 import type { FieldValue, GeneratedDoc, Template } from '../lib/types'
 import { cx, downloadBlob, uid } from '../lib/util'
-import { buildData, initialValues, resolveFileName, summaryOf, validate } from '../lib/values'
+import { applyPreset, buildData, initialValues, isDriver, presetKey, resolveFileName, summaryOf, updatePresets, validate } from '../lib/values'
 
 export default function GenerarPlantilla() {
   const { id = '' } = useParams()
@@ -27,6 +27,8 @@ export default function GenerarPlantilla() {
   const [lastDoc, setLastDoc] = useState<GeneratedDoc | null>(null)
   const [busy, setBusy] = useState(false)
   const formTop = useRef<HTMLDivElement>(null)
+  // Lo que se llenó solo con datos guardados (para no borrar lo que escribió la persona)
+  const auto = useRef<Record<string, Record<string, FieldValue>>>({})
 
   useEffect(() => {
     let alive = true
@@ -82,8 +84,43 @@ export default function GenerarPlantilla() {
     )
 
   const setValue = (key: string, v: FieldValue) => {
-    setValues((x) => ({ ...x, [key]: v }))
-    if (errors[key]) setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== key)))
+    let next = { ...values, [key]: v }
+    const f = tpl.fields.find((x) => x.key === key)
+    if (f && isDriver(f)) {
+      const r = applyPreset(tpl.fields, tpl.presets, f, next, auto.current[key] ?? {})
+      next = r.values
+      auto.current[key] = r.auto
+    }
+    setValues(next)
+    if (Object.keys(errors).length) setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => next[k] === values[k] && k !== key)))
+  }
+
+  // Avisos debajo de las opciones que llenan otros datos
+  const notes: Record<string, React.ReactNode> = {}
+  const badges: Record<string, string> = {}
+  for (const f of tpl.fields) {
+    if (!f.remember?.length) continue
+    for (const k of f.remember) badges[k] = 'se recuerda'
+    const k = presetKey(f, values[f.key])
+    if (!k) continue
+    const names = f.remember.map((x) => tpl.fields.find((y) => y.key === x)?.label).filter(Boolean)
+    const has = !!tpl.presets?.[f.key]?.[k]
+    notes[f.key] = (
+      <div className={cx('flex items-start gap-2 rounded-lg px-3 py-2 text-sm', has ? 'bg-emerald-50 text-emerald-800' : 'bg-blue-50 text-blue-800')}>
+        <BookmarkCheck size={16} className="mt-0.5 shrink-0" />
+        <span>
+          {has ? (
+            <>
+              Se llenó con lo último que usaste para <b>{k}</b>. Si cambias algo, se guarda al generar.
+            </>
+          ) : (
+            <>
+              Primera vez con <b>{k}</b>: lo que escribas en {names.join(', ')} se guarda al generar y la próxima vez se llena solo.
+            </>
+          )}
+        </span>
+      </div>
+    )
   }
 
   const generate = async () => {
@@ -113,7 +150,8 @@ export default function GenerarPlantilla() {
         createdAt: Date.now(),
       }
       await saveDoc(doc)
-      const saved = await saveTemplate({ ...tpl, uses: tpl.uses + 1, lastUsedAt: Date.now() }, { keepUpdatedAt: true })
+      const presets = tpl.fields.some((f) => f.remember?.length) ? updatePresets(tpl.fields, tpl.presets, values) : tpl.presets
+      const saved = await saveTemplate({ ...tpl, uses: tpl.uses + 1, lastUsedAt: Date.now(), presets }, { keepUpdatedAt: true })
       setTpl(saved)
       setLastDoc(doc)
       await logActivity('documento', `Se generó «${fileName}»`, '/historial')
@@ -158,6 +196,7 @@ export default function GenerarPlantilla() {
             icon={<RotateCcw size={15} />}
             onClick={() => {
               setValues(initialValues(tpl.fields))
+              auto.current = {}
               setErrors({})
             }}
           >
@@ -175,7 +214,7 @@ export default function GenerarPlantilla() {
             {tpl.fields.length === 0 ? (
               <EmptyState icon={<PenTool />} title="Esta plantilla no tiene campos" text="Configúrala en el diseñador." action={<LinkButton to={`/disenador/${tpl.id}`}>Ir al diseñador</LinkButton>} />
             ) : (
-              <DynamicForm fields={tpl.fields} values={values} errors={errors} onChange={setValue} />
+              <DynamicForm fields={tpl.fields} values={values} errors={errors} onChange={setValue} notes={notes} badges={badges} />
             )}
             <div className="mt-6 hidden justify-end border-t border-slate-100 pt-5 lg:flex">
               <Button variant="primary" size="lg" icon={busy ? <Loader2 className="animate-spin" size={18} /> : <Download size={18} />} disabled={busy || !tpl.fields.length} onClick={generate}>

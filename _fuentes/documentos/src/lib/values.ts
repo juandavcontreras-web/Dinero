@@ -1,6 +1,6 @@
 // Convierte lo que escribe el usuario en el texto que va dentro del Word,
 // valida el formulario y arma el nombre del archivo.
-import type { Field, FieldType, FieldValue, Template } from './types'
+import type { Field, FieldType, FieldValue, Presets, Template } from './types'
 import { safeFileName, todayISO } from './util'
 
 export const TYPE_LABEL: Record<FieldType, string> = {
@@ -393,3 +393,82 @@ export const COMMON_FIELDS: Omit<Field, 'id' | 'key'>[] = [
   { label: 'Correo electrónico', type: 'texto', required: false },
   { label: 'Observaciones', type: 'parrafo', required: false },
 ]
+
+// ---------------- Datos que se recuerdan según una opción ----------------
+
+/** Clave con la que se guardan los datos: "Miopía" o "Astigmatismo + Miopía". */
+export function presetKey(f: Field, v: FieldValue | undefined): string {
+  if (f.type === 'lista') return typeof v === 'string' ? v.trim() : ''
+  if (f.type === 'multiple' && Array.isArray(v)) {
+    const order = f.options ?? []
+    return [...v].sort((a, b) => order.indexOf(a) - order.indexOf(b)).join(' + ')
+  }
+  return ''
+}
+
+/** "Miopía", "Miopía y astigmatismo", "Miopía, astigmatismo y presbicia" */
+export function optionText(f: Field, v: FieldValue | undefined): string {
+  const list = f.type === 'multiple' && Array.isArray(v) ? presetKey(f, v).split(' + ').filter(Boolean) : typeof v === 'string' && v ? [v] : []
+  if (!list.length) return ''
+  const rest = list.slice(1).map((x) => x.toLocaleLowerCase('es'))
+  if (!rest.length) return list[0]
+  return `${[list[0], ...rest.slice(0, -1)].join(', ')} y ${rest[rest.length - 1]}`
+}
+
+export function sameValue(a: FieldValue | undefined, b: FieldValue | undefined) {
+  return JSON.stringify(a ?? '') === JSON.stringify(b ?? '')
+}
+
+export function isDriver(f: Field) {
+  return (f.type === 'lista' || f.type === 'multiple') && !!(f.remember?.length || f.writeTo)
+}
+
+/**
+ * Al cambiar una opción que controla otros campos: pone lo guardado para esa opción.
+ * "auto" lleva lo que se llenó solo antes, para poder limpiarlo sin borrar lo que escribió la persona.
+ */
+export function applyPreset(
+  fields: Field[],
+  presets: Presets | undefined,
+  driver: Field,
+  values: Record<string, FieldValue>,
+  auto: Record<string, FieldValue>,
+): { values: Record<string, FieldValue>; auto: Record<string, FieldValue> } {
+  const key = presetKey(driver, values[driver.key])
+  const saved = key ? presets?.[driver.key]?.[key] : undefined
+  const out = { ...values }
+  const nextAuto = { ...auto }
+  const targets = new Set([...(driver.remember ?? []), ...(driver.writeTo ? [driver.writeTo] : [])])
+  for (const k of targets) {
+    const f = fields.find((x) => x.key === k)
+    if (!f || f.locked) continue
+    if (saved && k in saved) {
+      out[k] = saved[k]
+      nextAuto[k] = saved[k]
+    } else if (k in auto && sameValue(out[k], auto[k])) {
+      out[k] = defaultValueFor(f)
+      delete nextAuto[k]
+    }
+  }
+  if (!saved && driver.writeTo && key) {
+    const w = driver.writeTo
+    if (isEmpty(out[w]) || (w in auto && sameValue(out[w], auto[w]))) {
+      out[w] = optionText(driver, values[driver.key])
+      nextAuto[w] = out[w]
+    }
+  }
+  return { values: out, auto: nextAuto }
+}
+
+/** Guarda lo escrito en los campos recordados, con la opción elegida (gana la última edición). */
+export function updatePresets(fields: Field[], presets: Presets | undefined, values: Record<string, FieldValue>): Presets {
+  const next: Presets = structuredClone(presets ?? {})
+  for (const f of fields) {
+    if (!f.remember?.length) continue
+    const key = presetKey(f, values[f.key])
+    if (!key) continue
+    next[f.key] ??= {}
+    next[f.key][key] = Object.fromEntries(f.remember.filter((k) => k in values).map((k) => [k, values[k]]))
+  }
+  return next
+}
