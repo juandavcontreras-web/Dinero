@@ -11,6 +11,7 @@ export const TYPE_LABEL: Record<FieldType, string> = {
   lista: 'Lista desplegable',
   casilla: 'Casilla (sí / no)',
   multiple: 'Opción múltiple',
+  imagen: 'Firma o imagen',
 }
 
 /** Formas de escribir un mismo dato dentro del documento: {{campo__variante}} */
@@ -38,6 +39,7 @@ export const VARIANTS: Record<FieldType, { id: string; label: string }[]> = {
   ],
   casilla: [{ id: '', label: 'Marca' }],
   multiple: [{ id: '', label: 'Opciones separadas por coma' }],
+  imagen: [{ id: '', label: 'Imagen' }],
 }
 
 /** Variantes de un campo; las listas suman una casilla por cada opción ({{campo__op1}}, {{campo__op2}}…). */
@@ -202,12 +204,51 @@ export function defaultValueFor(f: Field): FieldValue {
   }
 }
 
-export function initialValues(fields: Field[], prev?: Record<string, FieldValue>) {
+export function initialValues(fields: Field[], prev?: Record<string, FieldValue>, last?: Record<string, FieldValue>) {
   const out: Record<string, FieldValue> = {}
   for (const f of fields) {
-    out[f.key] = f.locked ? defaultValueFor(f) : prev && f.key in prev ? prev[f.key] : defaultValueFor(f)
+    if (f.locked) out[f.key] = defaultValueFor(f)
+    else if (prev && f.key in prev) out[f.key] = prev[f.key]
+    else if (f.keepLast && last && f.key in last && !isEmpty(last[f.key])) out[f.key] = last[f.key]
+    else out[f.key] = defaultValueFor(f)
   }
   return out
+}
+
+/** Guarda lo último usado en los campos marcados con «recordar lo último». */
+export function updateLastValues(fields: Field[], last: Record<string, FieldValue> | undefined, values: Record<string, FieldValue>) {
+  const next = { ...(last ?? {}) }
+  for (const f of fields) if (f.keepLast && f.key in values) next[f.key] = values[f.key]
+  return next
+}
+
+// ---------------- Imágenes y firmas ----------------
+// Se guardan como texto: "img:ANCHO:ALTO:data:image/png;base64,...."
+export function packImage(dataUrl: string, w: number, h: number) {
+  return `img:${Math.round(w)}:${Math.round(h)}:${dataUrl}`
+}
+
+export function unpackImage(v: FieldValue | undefined): { dataUrl: string; w: number; h: number; mime: string; b64: string } | null {
+  if (typeof v !== 'string' || !v.startsWith('img:')) return null
+  const m = /^img:(\d+):(\d+):(data:(image\/(?:png|jpeg));base64,(.+))$/s.exec(v)
+  if (!m) return null
+  return { w: Number(m[1]), h: Number(m[2]), dataUrl: m[3], mime: m[4], b64: m[5] }
+}
+
+export interface ImageInput {
+  tag: string
+  value: string
+  widthCm: number
+  maxHeightCm: number
+}
+
+export function imageInputs(fields: Field[], values: Record<string, FieldValue>): ImageInput[] {
+  return fields
+    .filter((f) => f.type === 'imagen')
+    .map((f) => {
+      const v = f.locked ? defaultValueFor(f) : values[f.key]
+      return { tag: f.key, value: typeof v === 'string' ? v : '', widthCm: f.imageWidthCm ?? 4.5, maxHeightCm: f.imageMaxHeightCm ?? 2.2 }
+    })
 }
 
 function asText(v: FieldValue | undefined): string {
@@ -228,6 +269,8 @@ export function renderValue(f: Field, v: FieldValue | undefined, variant = ''): 
   }
   let out = ''
   switch (f.type) {
+    case 'imagen':
+      return ''
     case 'casilla':
       out = v === true ? (f.checkedText ?? 'X') : (f.uncheckedText ?? '')
       break
@@ -298,6 +341,9 @@ export function sampleValues(fields: Field[]): Record<string, FieldValue> {
       case 'multiple':
         out[f.key] = (f.options ?? []).slice(0, 2)
         break
+      case 'imagen':
+        out[f.key] = ''
+        break
       default:
         out[f.key] = f.label
     }
@@ -361,6 +407,7 @@ export function summaryOf(fields: Field[], values: Record<string, FieldValue>): 
 /** Adivina el tipo de campo por su nombre. */
 export function guessType(label: string): Partial<Field> {
   const l = label.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  if (/^firma/.test(l)) return { type: 'imagen', required: false }
   if (/fecha|dia de|vigencia/.test(l)) return { type: 'fecha', dateFormat: 'dd/mm/aaaa' }
   if (/tipo de (documento|identificacion)/.test(l))
     return {

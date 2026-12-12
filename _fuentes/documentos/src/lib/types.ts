@@ -1,6 +1,6 @@
 // Tipos principales de la plataforma.
 
-export type FieldType = 'texto' | 'parrafo' | 'numero' | 'fecha' | 'lista' | 'casilla' | 'multiple'
+export type FieldType = 'texto' | 'parrafo' | 'numero' | 'fecha' | 'lista' | 'casilla' | 'multiple' | 'imagen'
 
 export type FieldValue = string | boolean | string[]
 
@@ -33,6 +33,11 @@ export interface Field {
   remember?: string[]
   /** Lista u opción múltiple: campo donde se escribe la opción elegida si aún no hay nada guardado */
   writeTo?: string
+  /** El formulario empieza con lo último que se usó (nombre del doctor, su firma…) */
+  keepLast?: boolean
+  /** Imagen o firma: ancho en el documento y alto máximo, en cm */
+  imageWidthCm?: number
+  imageMaxHeightCm?: number
 }
 
 /** Datos guardados por opción: presets[campoQueControla][opción][campo] = valor */
@@ -94,6 +99,8 @@ export interface Template {
   uses: number
   lastUsedAt?: number
   presets?: Presets
+  /** Último valor usado en los campos con «recordar lo último» */
+  lastValues?: Record<string, FieldValue>
 }
 
 export interface GeneratedDoc {

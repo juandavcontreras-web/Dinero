@@ -1,5 +1,5 @@
 // Copia de seguridad: todo en un archivo .json que se puede guardar en el PC o en el correo.
-import { listAllActivity, listDocs, listTemplates, putMany } from './db'
+import { getTemplate, listAllActivity, listDocs, listTemplates, putMany } from './db'
 import type { Activity, GeneratedDoc, Template } from './types'
 import { base64ToBuf, bufToBase64 } from './util'
 
@@ -45,6 +45,18 @@ export async function importBackup(file: File): Promise<{ templates: number; doc
     docx: base64ToBuf(t.docx),
     refPdf: t.refPdf ? new Blob([base64ToBuf(t.refPdf)], { type: 'application/pdf' }) : undefined,
   }))
+  // Si la plantilla ya existe (por ejemplo, una versión nueva del mismo formato),
+  // se conservan los datos guardados por diagnóstico, lo último usado y el contador.
+  for (const t of templates) {
+    const old = await getTemplate(t.id)
+    if (!old) continue
+    const presets = { ...(old.presets ?? {}) }
+    for (const [k, v] of Object.entries(t.presets ?? {})) presets[k] = { ...(presets[k] ?? {}), ...v }
+    t.presets = presets
+    t.lastValues = { ...(old.lastValues ?? {}), ...(t.lastValues ?? {}) }
+    t.uses = Math.max(old.uses ?? 0, t.uses ?? 0)
+    t.lastUsedAt = t.lastUsedAt ?? old.lastUsedAt
+  }
   const docs: GeneratedDoc[] = (data.docs ?? []).map((d) => ({
     ...d,
     blob: new Blob([base64ToBuf(d.blob)], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }),

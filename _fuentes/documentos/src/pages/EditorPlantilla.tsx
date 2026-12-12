@@ -35,7 +35,7 @@ import { useTemplates } from '../lib/hooks'
 import { newField } from '../lib/templates'
 import type { Design, Field, Template } from '../lib/types'
 import { DOCX_MIME, cx, downloadBlob, safeFileName } from '../lib/util'
-import { buildData, sampleValues, tagFor, tagLabel } from '../lib/values'
+import { buildData, imageInputs, sampleValues, tagFor, tagLabel } from '../lib/values'
 
 type Tab = 'documento' | 'campos' | 'vista' | 'ajustes'
 type Pending = { kind: 'sel'; sel: MapSelection; blank: boolean; label: string; occ: number } | { kind: 'empty'; paraId: string; label: string } | { kind: 'swap'; chip: ChipClick }
@@ -357,7 +357,8 @@ export default function EditorPlantilla() {
     try {
       const base = tpl.source === 'word' ? session.current!.toArrayBuffer() : buildDocx(tpl.design!)
       if (!sample) return base
-      return fillDocx(base, buildData(tpl.fields, sampleValues(tpl.fields)))
+      const sv = sampleValues(tpl.fields)
+      return fillDocx(base, buildData(tpl.fields, sv), imageInputs(tpl.fields, sv))
     } catch (e) {
       toast((e as Error).message, 'error')
       return null

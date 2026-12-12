@@ -5,6 +5,7 @@ import type { Field, FieldType } from '../lib/types'
 import { cx, slugKey, uniqueKey } from '../lib/util'
 import { COMMON_FIELDS, TYPE_LABEL, guessType, tagFor, variantsFor } from '../lib/values'
 import { newField } from '../lib/templates'
+import { SignatureInput } from './SignatureInput'
 import { Badge, Button, FormField, Modal, Select, TextArea, TextInput, Toggle } from './ui'
 
 // ---------------- Lista de campos ----------------
@@ -287,6 +288,17 @@ export function FieldEditor({
           </div>
         )}
 
+        {f.type === 'imagen' && (
+          <>
+            <FormField label="Ancho en el documento (cm)" hint="La firma no pasa del alto máximo.">
+              <TextInput type="number" step="0.5" min={1} max={18} value={f.imageWidthCm ?? 4.5} onChange={(e) => set({ imageWidthCm: Number(e.target.value) || 4.5 })} />
+            </FormField>
+            <FormField label="Alto máximo (cm)">
+              <TextInput type="number" step="0.5" min={0.5} max={20} value={f.imageMaxHeightCm ?? 2.2} onChange={(e) => set({ imageMaxHeightCm: Number(e.target.value) || 2.2 })} />
+            </FormField>
+          </>
+        )}
+
         {f.type === 'fecha' && (
           <FormField label="Cómo se escribe la fecha">
             <Select value={f.dateFormat ?? 'dd/mm/aaaa'} onChange={(e) => set({ dateFormat: e.target.value as Field['dateFormat'] })}>
@@ -329,7 +341,17 @@ export function FieldEditor({
           </>
         )}
 
-        <FormField label="Valor predeterminado" hint={f.type === 'fecha' ? 'Puede ser la fecha del día.' : 'Aparece ya escrito en el formulario.'} className="sm:col-span-2">
+        <FormField
+          label={f.type === 'imagen' ? 'Firma o imagen fija (opcional)' : 'Valor predeterminado'}
+          hint={
+            f.type === 'fecha'
+              ? 'Puede ser la fecha del día.'
+              : f.type === 'imagen'
+                ? 'Si la pones aquí, sale en todos los documentos. Usa solo la firma de quien autorizó su uso.'
+                : 'Aparece ya escrito en el formulario.'
+          }
+          className="sm:col-span-2"
+        >
           <DefaultInput field={{ ...f, options }} onChange={(v) => set({ defaultValue: v })} />
         </FormField>
 
@@ -340,6 +362,12 @@ export function FieldEditor({
             onChange={(v) => set({ locked: v })}
             label="Bloqueado"
             hint="Quien llena el formulario no lo puede cambiar: siempre usa el valor predeterminado."
+          />
+          <Toggle
+            checked={!!f.keepLast}
+            onChange={(v) => set({ keepLast: v })}
+            label="Recordar lo último"
+            hint="El formulario empieza con lo último que se usó. Útil para el nombre o la firma del doctor."
           />
         </div>
 
@@ -395,6 +423,8 @@ export function FieldEditor({
 function DefaultInput({ field: f, onChange }: { field: Field; onChange: (v: string) => void }) {
   const v = f.defaultValue ?? ''
   switch (f.type) {
+    case 'imagen':
+      return <SignatureInput value={v} onChange={onChange} />
     case 'fecha':
       return (
         <div className="flex flex-wrap items-center gap-3">

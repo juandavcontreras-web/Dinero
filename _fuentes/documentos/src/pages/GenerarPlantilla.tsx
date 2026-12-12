@@ -10,7 +10,7 @@ import { getDoc, getTemplate, listDocs, logActivity, saveDoc, saveTemplate } fro
 import { FillError, fillDocx } from '../lib/docx/fill'
 import type { FieldValue, GeneratedDoc, Template } from '../lib/types'
 import { cx, downloadBlob, uid } from '../lib/util'
-import { applyPreset, buildData, initialValues, isDriver, presetKey, resolveFileName, summaryOf, updatePresets, validate } from '../lib/values'
+import { applyPreset, buildData, imageInputs, initialValues, isDriver, presetKey, resolveFileName, summaryOf, updateLastValues, updatePresets, validate } from '../lib/values'
 
 export default function GenerarPlantilla() {
   const { id = '' } = useParams()
@@ -39,7 +39,7 @@ export default function GenerarPlantilla() {
       const desde = sp.get('desde')
       const prev = desde ? await getDoc(desde) : undefined
       setTpl(t)
-      setValues(initialValues(t.fields, prev?.values))
+      setValues(initialValues(t.fields, prev?.values, t.lastValues))
       const docs = (await listDocs()).filter((d) => d.templateId === t.id)
       if (alive) setLastDoc(docs[0] ?? null)
     })()
@@ -53,7 +53,7 @@ export default function GenerarPlantilla() {
     if (!tpl) return
     const h = window.setTimeout(() => {
       try {
-        setPreview(fillDocx(tpl.docx, buildData(tpl.fields, values)))
+        setPreview(fillDocx(tpl.docx, buildData(tpl.fields, values), imageInputs(tpl.fields, values)))
         setFillError('')
       } catch (e) {
         setFillError(e instanceof FillError ? e.message : 'No se pudo armar la vista previa.')
@@ -135,7 +135,7 @@ export default function GenerarPlantilla() {
     setBusy(true)
     try {
       const data = buildData(tpl.fields, values)
-      const blob = fillDocx(tpl.docx, data)
+      const blob = fillDocx(tpl.docx, data, imageInputs(tpl.fields, values))
       const fileName = resolveFileName(tpl, data)
       downloadBlob(blob, fileName)
       const doc: GeneratedDoc = {
@@ -151,7 +151,8 @@ export default function GenerarPlantilla() {
       }
       await saveDoc(doc)
       const presets = tpl.fields.some((f) => f.remember?.length) ? updatePresets(tpl.fields, tpl.presets, values) : tpl.presets
-      const saved = await saveTemplate({ ...tpl, uses: tpl.uses + 1, lastUsedAt: Date.now(), presets }, { keepUpdatedAt: true })
+      const lastValues = tpl.fields.some((f) => f.keepLast) ? updateLastValues(tpl.fields, tpl.lastValues, values) : tpl.lastValues
+      const saved = await saveTemplate({ ...tpl, uses: tpl.uses + 1, lastUsedAt: Date.now(), presets, lastValues }, { keepUpdatedAt: true })
       setTpl(saved)
       setLastDoc(doc)
       await logActivity('documento', `Se generó «${fileName}»`, '/historial')
@@ -195,7 +196,7 @@ export default function GenerarPlantilla() {
             size="sm"
             icon={<RotateCcw size={15} />}
             onClick={() => {
-              setValues(initialValues(tpl.fields))
+              setValues(initialValues(tpl.fields, undefined, tpl.lastValues))
               auto.current = {}
               setErrors({})
             }}

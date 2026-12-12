@@ -4,6 +4,7 @@ import { Fragment, type ReactNode } from 'react'
 import type { Field, FieldValue } from '../lib/types'
 import { cx } from '../lib/util'
 import { renderValue } from '../lib/values'
+import { SignatureInput } from './SignatureInput'
 import { FormField, Select, TextArea, TextInput } from './ui'
 
 export function DynamicForm({
@@ -55,7 +56,7 @@ export function DynamicForm({
 
 function Input({ f, value, error, badge, onChange }: { f: Field; value: FieldValue | undefined; error?: string; badge?: string; onChange: (v: FieldValue) => void }) {
   const id = `f-${f.id}`
-  const wide = f.type === 'parrafo' || f.type === 'multiple' || (f.type === 'texto' && /direcci|nombre|correo/i.test(f.label))
+  const wide = f.type === 'parrafo' || f.type === 'multiple' || f.type === 'imagen' || (f.type === 'texto' && /direcci|nombre|correo/i.test(f.label))
   const label = badge ? (
     <>
       {f.label}
@@ -65,6 +66,14 @@ function Input({ f, value, error, badge, onChange }: { f: Field; value: FieldVal
     f.label
   )
   const s = typeof value === 'string' ? value : ''
+
+  if (f.locked && f.type === 'imagen') {
+    return (
+      <FormField label={f.label} hint="Esta firma la fija la plantilla." className="sm:col-span-2">
+        <SignatureInput value={s} onChange={() => {}} />
+      </FormField>
+    )
+  }
 
   if (f.locked) {
     return (
@@ -97,6 +106,9 @@ function Input({ f, value, error, badge, onChange }: { f: Field; value: FieldVal
           ))}
         </Select>
       )
+      break
+    case 'imagen':
+      control = <SignatureInput value={s} invalid={!!error} onChange={(v) => onChange(v)} />
       break
     case 'casilla':
       return (

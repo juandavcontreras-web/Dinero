@@ -18,6 +18,9 @@ Como esta carpeta empieza con `_`, GitHub Pages no la publica.
   pesos, número en letras, mayúsculas).
 - **Generar documentos**: formulario que se arma solo, validación, vista previa en vivo y
   descarga del Word lleno.
+- **Firmas e imágenes**: campo «Firma o imagen» que se dibuja con el mouse o el dedo, o se
+  sube en foto (se le quita el fondo blanco). Con «Recordar lo último» queda lista para el
+  siguiente documento.
 - **Datos que se recuerdan por opción**: una lista (por ejemplo «Tipo de diagnóstico») puede
   llenar otros campos con lo último que se usó para esa opción. Se guarda al generar
   (gana la última edición). Las listas también pueden marcar ☑/☐ una casilla por opción.
