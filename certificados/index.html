@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generador de certificados</title>
+<style>
+:root{--blue:#07558a;--cyan:#13a7c8;--ink:#1d2935;--line:#d5e0e8;--bg:#f3f7fa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px Arial,sans-serif;color:var(--ink)}
+header{background:linear-gradient(110deg,#064c7c,#10a6c6);color:white;padding:24px max(20px,calc((100% - 1100px)/2))}
+header h1{margin:0 0 6px;font-size:25px}header p{margin:0;opacity:.9}
+main{max-width:1100px;margin:22px auto;padding:0 16px}.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:20px;margin-bottom:16px;box-shadow:0 3px 14px #1231}
+h2{font-size:18px;color:var(--blue);margin:0 0 15px}.choices{display:flex;gap:10px;flex-wrap:wrap}
+.choice{border:1px solid var(--line);padding:12px 15px;border-radius:9px;display:flex;gap:8px;align-items:center;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+label{display:block;font-size:13px;font-weight:bold;color:#405363}
+input,select,textarea{width:100%;margin-top:5px;padding:10px;border:1px solid #c8d5df;border-radius:7px;font:14px Arial;background:white}
+textarea{min-height:65px;resize:vertical}.section{border-top:1px solid var(--line);padding-top:17px;margin-top:17px}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+button{border:0;border-radius:8px;padding:12px 18px;background:var(--blue);color:white;font-weight:bold;cursor:pointer}
+button.secondary{background:#e7f1f7;color:var(--blue)}button:disabled{opacity:.5}
+.note{font-size:13px;color:#536575;line-height:1.45}.counter{font-weight:bold;color:var(--blue)}
+.hidden{display:none!important}
+@media(max-width:700px){.grid,.grid.two{grid-template-columns:1fr 1fr}}
+@media(max-width:460px){.grid,.grid.two{grid-template-columns:1fr}.choices{display:grid}}
+@media print{
+ @page{size:letter;margin:12mm}
+ body{background:white}.no-print,header{display:none!important}main{margin:0;padding:0;max-width:none}
+ .panel{display:none!important}.print-sheet{display:block!important;page-break-after:always}
+ .print-sheet:last-child{page-break-after:auto}
+}
+.print-sheet{display:none;color:#172b3a}
+.cert{border:5px solid #07558a;border-radius:16px;padding:22px;min-height:9.4in;position:relative}
+.brand{text-align:center;color:#07558a;font-size:25px;font-weight:800;letter-spacing:1px}
+.sub{text-align:center;font-size:12px;margin:7px 0 18px}
+.cert h2{text-align:center;font-size:23px;margin:15px 0 24px}
+.data{display:grid;grid-template-columns:1fr 1fr;gap:10px 22px;margin:18px 0}
+.line{border-bottom:1px solid #536575;min-height:28px;padding:5px 0;font-size:14px}
+.block{margin:18px 0;font-size:14px;line-height:1.55}
+.rx{width:100%;border-collapse:collapse;margin:12px 0;font-size:12px}
+.rx th,.rx td{border:1px solid #667987;padding:7px;text-align:center}
+.signature{margin-top:55px;display:flex;justify-content:space-between;gap:25px;font-size:12px}
+.signature div{border-top:1px solid #333;padding-top:6px;width:45%;text-align:center}
+.small{font-size:11px;color:#536575}
+</style>
+</head>
+<body>
+<header class="no-print"><h1>Generador de certificados</h1><p>Óptica Visión Azul · Formulario para preparar documentos</p></header>
+<main>
+<section class="panel no-print">
+<h2>1. ¿Qué certificado deseas preparar?</h2>
+<div class="choices">
+<label class="choice"><input type="radio" name="modo" value="optica" checked> Solo óptica</label>
+<label class="choice"><input type="radio" name="modo" value="medico"> Solo médico</label>
+<label class="choice"><input type="radio" name="modo" value="ambos"> Los dos certificados</label>
+</div>
+<p class="note">Cuando elijas “los dos”, los datos generales del paciente se copiarán automáticamente en ambos.</p>
+</section>
+
+<section class="panel no-print">
+<h2>2. Datos del paciente</h2>
+<div class="grid">
+<label>Nombre completo<input id="nombre" autocomplete="off"></label>
+<label>Documento / ID<input id="documento"></label>
+<label>Edad<input id="edad" type="number" min="0"></label>
+<label>Fecha<input id="fecha" type="date"></label>
+<label>Teléfono<input id="telefono"></label>
+<label>Código de ingreso<input id="codigo"></label>
+</div>
+</section>
+
+<section class="panel no-print" id="opticaForm">
+<h2>3. Certificado de óptica</h2>
+<div class="grid">
+<label>OD - ESF<input id="od_esf" placeholder="0.00"></label><label>OD - CIL<input id="od_cil" placeholder="0.00"></label><label>OD - EJE<input id="od_eje" placeholder="0"></label>
+<label>OD - ADD<input id="od_add" placeholder="0.00"></label><label>OD - AVL<input id="od_avl" placeholder="20/20"></label><label>OD - AVP<input id="od_avp" placeholder="20/20"></label>
+<label>OI - ESF<input id="oi_esf" placeholder="0.00"></label><label>OI - CIL<input id="oi_cil" placeholder="0.00"></label><label>OI - EJE<input id="oi_eje" placeholder="0"></label>
+<label>OI - ADD<input id="oi_add" placeholder="0.00"></label><label>OI - AVL<input id="oi_avl" placeholder="20/20"></label><label>OI - AVP<input id="oi_avp" placeholder="20/20"></label>
+<label>Próximo control<select id="control"><option>3 meses</option><option>6 meses</option><option selected>12 meses</option><option>Según criterio profesional</option></select></label>
+<label>Material<input id="material"></label><label>Diseño del lente<input id="diseno"></label><label>Color y tratamiento<input id="tratamiento"></label>
+</div>
+<div class="section grid two">
+<label>Observación<textarea id="obsOptica"></textarea></label>
+<label>Diagnóstico óptico<textarea id="diagOptica"></textarea></label>
+<label>Forma de uso<textarea id="uso"></textarea></label>
+</div>
+</section>
+
+<section class="panel no-print" id="medicoForm">
+<h2>4. Certificado médico</h2>
+<div class="grid two">
+<label>Profesional que certifica<input id="profesional" placeholder="Nombre del profesional autorizado"></label>
+<label>Registro / cédula profesional<input id="registro"></label>
+<label>Resultado o concepto clínico<textarea id="concepto" placeholder="Completar y validar por el profesional responsable."></textarea></label>
+<label>Observaciones<textarea id="obsMedico"></textarea></label>
+</div>
+<p class="note">El concepto médico, la identidad y el registro del profesional deben ser comprobados y aprobados por quien esté legalmente autorizado. Esta herramienta no crea firmas ni certifica diagnósticos.</p>
+</section>
+
+<section class="panel no-print">
+<h2>5. Generar e imprimir</h2>
+<p>Próximo consecutivo: <span class="counter" id="nextNumber">0001</span></p>
+<p class="note">El consecutivo se guarda en este navegador y dispositivo. Para que varias personas compartan una numeración única se necesita conectar una base de datos.</p>
+<div class="actions">
+<button id="generate">Generar certificado(s)</button>
+<button class="secondary" id="print" disabled>Imprimir / Guardar PDF</button>
+<button class="secondary" id="reset">Limpiar formulario</button>
+</div>
+<p class="note" id="status" aria-live="polite"></p>
+</section>
+
+<div id="printArea">
+<article class="print-sheet" id="printOptica"><div class="cert">
+<div class="brand">VISIÓN AZUL</div><div class="sub">ÓPTICA VISIÓN AZUL · Barranquilla, Atlántico · Cra. 13 No. 43 - 22 Loc-1<br>NIT: 22.432.025-2</div>
+<div class="data"><div class="line">Consecutivo: <b data-out="consecutivo"></b></div><div class="line">Fecha: <b data-out="fecha"></b></div><div class="line">Nombre: <b data-out="nombre"></b></div><div class="line">Edad: <b data-out="edad"></b></div><div class="line">Documento: <b data-out="documento"></b></div><div class="line">Código: <b data-out="codigo"></b></div></div>
+<h2>RX ÓPTICA</h2><table class="rx"><thead><tr><th>Ojo</th><th>ESF</th><th>CIL</th><th>EJE</th><th>ADD</th><th>AVL</th><th>AVP</th></tr></thead><tbody>
+<tr><th>OD</th><td data-out="od_esf"></td><td data-out="od_cil"></td><td data-out="od_eje"></td><td data-out="od_add"></td><td data-out="od_avl"></td><td data-out="od_avp"></td></tr>
+<tr><th>OI</th><td data-out="oi_esf"></td><td data-out="oi_cil"></td><td data-out="oi_eje"></td><td data-out="oi_add"></td><td data-out="oi_avl"></td><td data-out="oi_avp"></td></tr></tbody></table>
+<div class="block"><b>Próximo control:</b> <span data-out="control"></span></div>
+<div class="block"><b>Observación:</b> <span data-out="obsOptica"></span></div>
+<div class="block"><b>Forma de uso:</b> <span data-out="uso"></span></div>
+<div class="block"><b>Material:</b> <span data-out="material"></span> &nbsp; <b>Diseño:</b> <span data-out="diseno"></span></div>
+<div class="block"><b>Color y tratamiento:</b> <span data-out="tratamiento"></span></div>
+<div class="block"><b>Diagnóstico:</b> <span data-out="diagOptica"></span></div>
+<div class="signature"><div>Firma y sello del profesional responsable</div><div>Firma de recibido</div></div>
+</div></article>
+<article class="print-sheet" id="printMedico"><div class="cert">
+<div class="brand">CERTIFICADO MÉDICO</div><div class="sub">Documento preparado para revisión y validación del profesional responsable</div>
+<div class="data"><div class="line">Consecutivo: <b data-out="consecutivo"></b></div><div class="line">Fecha: <b data-out="fecha"></b></div><div class="line">Nombre: <b data-out="nombre"></b></div><div class="line">Documento: <b data-out="documento"></b></div><div class="line">Edad: <b data-out="edad"></b></div><div class="line">Teléfono: <b data-out="telefono"></b></div></div>
+<div class="block"><b>Concepto clínico:</b><p data-out="concepto"></p></div>
+<div class="block"><b>Observaciones:</b><p data-out="obsMedico"></p></div>
+<div class="block">El presente documento solo tendrá validez cuando sea revisado, firmado y autorizado por el profesional competente.</div>
+<div class="signature"><div><span data-out="profesional"></span><br>Profesional responsable<br>Registro: <span data-out="registro"></span></div><div>Firma y sello</div></div>
+</div></article>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const fields=['nombre','documento','edad','fecha','telefono','codigo','od_esf','od_cil','od_eje','od_add','od_avl','od_avp','oi_esf','oi_cil','oi_eje','oi_add','oi_avl','oi_avp','control','material','diseno','tratamiento','obsOptica','diagOptica','uso','profesional','registro','concepto','obsMedico'];
+const counterKey='visionAzulConsecutivo';
+const pad=n=>String(n).padStart(4,'0');
+const mode=()=>document.querySelector('input[name="modo"]:checked').value;
+function updateMode(){ $('opticaForm').classList.toggle('hidden',mode()==='medico'); $('medicoForm').classList.toggle('hidden',mode()==='optica'); }
+document.querySelectorAll('input[name="modo"]').forEach(x=>x.addEventListener('change',updateMode));
+function next(){return Number(localStorage.getItem(counterKey)||'1')}
+function showNext(){ $('nextNumber').textContent=pad(next()) }
+function val(id){return $(id).value.trim()}
+function fillOutputs(data){
+ document.querySelectorAll('[data-out]').forEach(el=>{el.textContent=data[el.dataset.out]||''});
+}
+$('generate').addEventListener('click',()=>{
+ if(!val('nombre')||!val('documento')){ $('status').textContent='Completa al menos el nombre y el documento del paciente.';return; }
+ const n=next(); const data={}; fields.forEach(f=>data[f]=val(f)); data.consecutivo=pad(n);
+ if(!data.fecha){const d=new Date();data.fecha=d.toLocaleDateString('es-CO')}
+ fillOutputs(data);
+ $('printOptica').dataset.print=(mode()==='optica'||mode()==='ambos')?'yes':'no';
+ $('printMedico').dataset.print=(mode()==='medico'||mode()==='ambos')?'yes':'no';
+ $('printOptica').style.display=(mode()==='optica'||mode()==='ambos')?'block':'none';
+ $('printMedico').style.display=(mode()==='medico'||mode()==='ambos')?'block':'none';
+ localStorage.setItem(counterKey,String(n+1)); showNext();
+ $('print').disabled=false;
+ $('status').textContent='Certificado(s) preparado(s) con consecutivo '+pad(n)+'. Revisa la información antes de imprimir.';
+});
+$('print').addEventListener('click',()=>window.print());
+$('reset').addEventListener('click',()=>{fields.forEach(f=>$(f).value='');$('print').disabled=true;$('status').textContent='Formulario limpio.';showNext()});
+showNext(); updateMode();
+</script>
+</body></html>
