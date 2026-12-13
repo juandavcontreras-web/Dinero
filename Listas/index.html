@@ -127,8 +127,9 @@ li{border-bottom:1px solid var(--linea)}
       <summary>Reglas y respaldo</summary>
       <p class="reglas">
         Cada día debes 1 episodio. Si un día no cubres lo que debes, al día siguiente se suma lo que quedó faltando más la cantidad de títulos que estés viendo. Eso se repite todos los días, aunque veas algo, hasta el día en que pagues la deuda completa; ahí vuelve a 1 diario.<br><br>
-        Ves 10 episodios de un título y pasas al siguiente. También cambias si se acaba la temporada según los episodios que le hayas cargado; si era la última parte, el título se da por terminado.<br><br>El primer día de cada mes entra un título de cada lista. Si terminas todo antes del 1, entran tres enseguida, uno de cada lista.<br><br>
-        De esos tres, dos salen al azar y uno lo eliges tú. La lista donde eliges va rotando: Vistas, Recomendaciones, Por ver, y vuelve a empezar. Para elegir, pones el nivel de suerte de un título en 100%: cuando le toque a su lista, ese entra. Si hay varios en 100% dentro de la misma lista, se sortea entre esos y entra uno solo.<br><br>
+        Ves 10 episodios de un título y pasas al siguiente. También cambias si se acaba la temporada según los episodios que le hayas cargado; si era la última parte, el título se da por terminado.<br><br>
+        <b>El primer día de cada mes</b> entra un título de cada lista. De esos tres, dos salen al azar y uno lo eliges tú. La lista donde eliges va rotando: Vistas, Recomendaciones, Por ver, y vuelve a empezar. Para elegir, pones el nivel de suerte de un título en 100%: cuando le toque a su lista, ese entra. Si hay varios en 100% dentro de la misma lista, se sortea entre esos y entra uno solo.<br><br>
+        <b>Cuando te quedas sin títulos en Viendo</b>, entran tres enseguida, uno de cada lista, y las tres respetan el 100% de suerte: de cada lista sale uno de los que tengas marcados. Si en una lista no has marcado ninguno, ese sale al azar. La rotación del sorteo mensual no se mueve por esto.<br><br>
         En los títulos largos puedes marcar en qué temporada caen los 3000 minutos. Cuando termines esa temporada, la página te pregunta si sigues o lo pausas. Si lo pausas, se va a Vistas y entra uno nuevo de la lista que siga en la rotación, dándole prioridad a los que tengan la suerte en 100%.
       </p>
       <p class="reglas" id="turnoTexto"></p>
@@ -245,8 +246,14 @@ function sorteoDelMes(){
 }
 function rellenarSiVacio(){
   if(S.items.some(i=>i.lista==='viendo')) return;
-  const salieron = tandaDeTres();
-  if(salieron.length) aviso = 'Terminaste todo, entran: ' + salieron.join(' · ');
+  const salieron = [];
+  ['vistas','recom','porver'].forEach(l=>{
+    const marcados = S.items.filter(i=>i.lista===l && i.suerte===100).length;
+    const it = sacarUno(l, true);
+    if(it) salieron.push(it.n + (marcados ? ' ★' : ''));
+  });
+  if(salieron.length) aviso = 'Te quedaste sin títulos, entran: ' + salieron.join(' · ')
+    + (salieron.some(s=>s.endsWith(' ★')) ? ' (★ salió de los que tenías en 100%)' : '');
 }
 function pausarTitulo(it){
   snap();
