@@ -8,25 +8,26 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#121418">
+<meta name="theme-color" content="#090B16">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("papelcalc.tema")||"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300..800&display=swap">
 <style>
 /* VOICE work: a till used all day behind a papelería counter
    IDEA a print-shop register: CMYK inks and a paper receipt that grows with every copy
    PICTURE the live receipt strip, and the total printed huge on the key-black cobro block
    COLOUR white paper, key black, process cyan leads, magenta for the one action, yellow highlights
-   TYPE Archivo expanded 800 for figures + Archivo for text
+   TYPE "Plus Jakarta Sans" expanded 800 for figures + "Plus Jakarta Sans" for text
    LAYOUT laptop: catálogo | recibo | cobro; 760-1180px: catálogo beside recibo+cobro; phone: recibo, catálogo, cobro + sticky total */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0e1013);--ink:light-dark(#121418,#eceef1);--mut:light-dark(#5b616b,#9ba2ac);--line:light-dark(#e2e3e6,#272b32);--soft:light-dark(#f3f3f0,#171a1f);--card:light-dark(#fff,#15181d);--tray:light-dark(#efeee8,#121418);--paper:light-dark(#fff,#1d2027);--key:light-dark(#121418,#07080a);--kf:light-dark(#1e2128,#15171b);--kl:light-dark(#30343c,#272b32);--c:#0099d8;--m:#e5007d;--y:#ffd100;--cd:light-dark(#0078ad,#3cb8ee)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.45 Archivo,system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.45 "Plus Jakarta Sans",system-ui,"Segoe UI",sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}[hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--c);outline-offset:2px}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}.big{font-weight:800;font-stretch:115%;letter-spacing:-.03em;line-height:1}.mut{color:var(--mut)}
-kbd{font:600 12px/1 Archivo,sans-serif;padding:4px 6px;border-radius:6px;border:1px solid var(--line);color:var(--mut);background:var(--soft);white-space:nowrap}
+kbd{font:600 12px/1 "Plus Jakarta Sans",sans-serif;padding:4px 6px;border-radius:6px;border:1px solid var(--line);color:var(--mut);background:var(--soft);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -56,13 +57,15 @@ kbd{font:600 12px/1 Archivo,sans-serif;padding:4px 6px;border-radius:6px;border:
 .hb{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:none;font-weight:800}
 </style>
 <div class="app">
-<header class="top">
-  <div class="brand">
-    <svg class="reg" width="40" height="40" viewBox="0 0 34 34" aria-hidden="true"><circle cx="12" cy="13" r="9" fill="#00a8e8"/><circle cx="22" cy="13" r="9" fill="#ec008c"/><circle cx="17" cy="21.5" r="9" fill="#ffe100"/></svg>
-    <div><b>PapelCalc</b><small id="bSub">Calculadora de caja</small></div>
-  </div>
+<aside class="rail">
+  <a class="rlogo" href="#rapida" title="PapelCalc" aria-label="PapelCalc: ir a la calculadora"><svg class="reg" width="38" height="38" viewBox="0 0 34 34" aria-hidden="true"><circle cx="12" cy="13" r="9" fill="#00a8e8"/><circle cx="22" cy="13" r="9" fill="#ec008c"/><circle cx="17" cy="21.5" r="9" fill="#ffe100"/></svg></a>
   <nav class="tabs" aria-label="Secciones"><a href="#rapida"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><rect x="8" y="5.5" width="8" height="4" rx="1"/><path d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/></svg>Calculadora</a><a href="#caja"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18l-1.6 9.2a2 2 0 0 1-2 1.8H6.6a2 2 0 0 1-2-1.8z"/><path d="M8 7V5a4 4 0 0 1 8 0v2"/><path d="M9.5 11.5v2.5M14.5 11.5v2.5"/></svg>Caja</a><a href="#historial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7.5V12l3 2"/></svg>Historial</a><a href="#fiados"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 11h6"/></svg>Deben<span class="bd" id="fBadge"></span></a><a href="#precios"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Precios</a><a href="#ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</a></nav>
-  <div class="today"><span>Hoy <b class="num" id="hTot">$ 0</b></span><span id="hN">0 ventas</span><button class="pill" id="pill"><i></i><span>Cargando…</span></button><button class="hb" id="helpBtn" aria-label="Atajos de teclado" title="Atajos de teclado">?</button></div>
+  <button class="thm" id="thmBtn" type="button" aria-label="Cambiar a modo claro" title="Modo claro u oscuro"></button>
+</aside>
+<header class="top">
+  <div class="crumb"><b>PapelCalc</b><span aria-hidden="true">›</span><span id="crumb">Calculadora</span></div>
+  <button class="pill" id="pill"><i></i><span>Cargando…</span></button>
+  <div class="today"><span>Hoy <b class="num" id="hTot">$ 0</b></span><span id="hN">0 ventas</span><button class="hb" id="helpBtn" aria-label="Atajos de teclado" title="Atajos de teclado">?</button><div class="who"><span class="av" id="avI" aria-hidden="true">P</span><span class="wn"><b id="bSub">Calculadora de caja</b><small>Caja principal</small></span></div></div>
 </header>
 <main class="views">
 
@@ -354,7 +357,7 @@ tr.anul td:nth-child(2),tr.anul .tt{text-decoration:line-through;color:var(--mut
 @media (max-width:600px){.tbl{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);font-size:13px;text-align:left}.stack td:empty{display:none}}
 </style>
 <section class="view" id="v-historial"><div class="page">
-  <div class="ph"><div><h1>Historial de ventas</h1><p class="lead">Toca una venta para verla, generar su factura o anularla.</p></div><div class="acts"><button class="btn" id="cierreBtn">Cierre de caja</button><button class="btn" id="csvBtn">Exportar a Excel</button></div></div>
+  <div class="ph"><div><h1>Historial de <span class="acc">ventas</span></h1><p class="lead">Toca una venta para verla, generar su factura o anularla.</p></div><div class="acts"><button class="btn" id="cierreBtn">Cierre de caja</button><button class="btn" id="csvBtn">Exportar a Excel</button></div></div>
   <div class="filters">
     <div class="chips" id="rng"></div>
     <div class="dr" id="dr" hidden><input type="date" id="dFrom" aria-label="Desde"><span class="mut">a</span><input type="date" id="dTo" aria-label="Hasta"></div>
@@ -406,7 +409,7 @@ details.del p{display:flex;gap:10px;align-items:center;margin:8px 0}
 @media (max-width:700px){.deb{grid-template-columns:minmax(0,1fr) auto}.deb .dt{grid-column:1}.deb .da{grid-column:1/-1}.kpis.k3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <section class="view" id="v-fiados"><div class="page">
-  <div class="ph"><div><h1>Quién debe</h1><p class="lead">Cuando alguien se lleva algo sin pagar, toca Fiado al cobrar. Aquí ves cuánto debe cada persona y qué pidió. Toca a una persona para ver todo o registrar su pago.</p></div><div class="acts"><button class="btn pri" id="fNew">+ Anotar deuda</button></div></div>
+  <div class="ph"><div><h1>Quién <span class="acc">debe</span></h1><p class="lead">Cuando alguien se lleva algo sin pagar, toca Fiado al cobrar. Aquí ves cuánto debe cada persona y qué pidió. Toca a una persona para ver todo o registrar su pago.</p></div><div class="acts"><button class="btn pri" id="fNew">+ Anotar deuda</button></div></div>
   <div class="kpis k3" id="fK"></div>
   <div class="filters"><label class="field"><input id="fq" placeholder="Buscar persona" autocomplete="off" aria-label="Buscar persona"></label></div>
   <div class="dlist" id="fList"></div>
@@ -414,7 +417,7 @@ details.del p{display:flex;gap:10px;align-items:center;margin:8px 0}
 </div></section>
 
 <section class="view" id="v-precios"><div class="page">
-  <div class="ph"><div><h1>Precios aprendidos</h1><p class="lead">Cada vez que cobras, la calculadora guarda el precio que usaste. Aquí puedes corregirlos, poner precios por cantidad y agregar otros nombres para que te entienda al escribir.</p></div><div class="acts"><button class="btn pri" id="pNew">+ Nuevo producto</button></div></div>
+  <div class="ph"><div><h1>Precios <span class="acc">aprendidos</span></h1><p class="lead">Cada vez que cobras, la calculadora guarda el precio que usaste. Aquí puedes corregirlos, poner precios por cantidad y agregar otros nombres para que te entienda al escribir.</p></div><div class="acts"><button class="btn pri" id="pNew">+ Nuevo producto</button></div></div>
   <div id="sugBox"></div>
   <div class="filters"><label class="field"><input id="pq" placeholder="Buscar producto" autocomplete="off" aria-label="Buscar producto"></label></div>
   <div class="scroll"><table class="tbl stack" id="ptbl"><thead><tr><th>Producto</th><th>Categoría</th><th class="r">Precio</th><th>Por cantidad</th><th class="r">Ventas</th><th>Confianza</th><th>Otros nombres</th><th></th></tr></thead><tbody></tbody></table></div>
@@ -534,6 +537,175 @@ details.del p{display:flex;gap:10px;align-items:center;margin:8px 0}
 /* compact screens */
 @media (max-width:1179px){#v-caja.on{grid-template-columns:minmax(0,1fr) minmax(340px,420px);grid-template-areas:"cat side"}.side{grid-area:side;display:flex;flex-direction:column;overflow:auto;min-height:0}.tk,.pay{overflow:visible;flex:none}.mbar{display:flex;position:sticky;bottom:0;z-index:4;align-items:center;gap:12px;padding:10px 16px;background:var(--key);color:#fff;border-top:1px solid #ffffff1a}.mbar span{color:#a3a9b3;font-size:14px}.mbar b{font-size:26px;margin-right:auto}.mbar button{height:44px;padding:0 20px;border:0;border-radius:11px;background:var(--m);color:#fff;font-weight:800}}
 @media (max-width:760px){html,body,.app{height:auto}.app{display:block}#v-caja.on{grid-template-columns:minmax(0,1fr);grid-template-areas:"tk" "cat" "pay"}.side{display:contents}.cat,.tk,.pay{overflow:visible}.pay{border-left:0}.srch{top:0}.view{height:auto;overflow:visible}.mbar{position:fixed;left:0;right:0;bottom:0}body{padding-bottom:68px}.today{margin-left:0}}
+</style>
+<style id="tema">
+/* ===== Tema "oscuro elegante" (diseño fusionado) ===== */
+:root{--bg:light-dark(#EEF0FA,#090B16);--ink:light-dark(#141634,#ECEEF8);--mut:light-dark(#5E6288,#8E93B8);--line:light-dark(#E1E4F2,#22263D);--soft:light-dark(#EEF0FA,#191C33);--card:light-dark(#FFFFFF,#13162A);--tray:light-dark(#F5F6FC,#101326);--paper:light-dark(#FFFFFF,#1A1D35);--key:#0D1022;--kf:#1A1D35;--kl:#2A2E4A;--c:light-dark(#4650C8,#8F98FF);--cd:light-dark(#3A43B0,#A7AEF2);--m:light-dark(#D23C14,#FF7A4D);--y:#F2C14E;--acc:#D23C14;--acc2:#F26A3A;--pad:light-dark(#FFFFFF,#161932);--op:light-dark(#E9EBF8,#1C2040);--glow:light-dark(transparent,rgba(92,100,220,.13));--sh:0 26px 50px -30px rgba(0,0,0,.95)}
+:root[data-theme=light]{--sh:0 14px 34px -22px rgba(36,44,120,.4)}
+:root:not([data-theme=light]){color-scheme:dark}
+body{font-family:"Plus Jakarta Sans",system-ui,"Segoe UI",sans-serif;background:radial-gradient(1100px 520px at 18% -8%,var(--glow),transparent 62%) fixed,var(--bg);font-variant-numeric:tabular-nums}
+*{scrollbar-width:thin;scrollbar-color:light-dark(#C9CDE6,#2C3050) transparent}
+.big{font-weight:700;font-stretch:100%;letter-spacing:-.03em}
+kbd{font-family:"Plus Jakarta Sans",sans-serif;border-radius:7px}
+h1{font-weight:600;font-stretch:100%;letter-spacing:-.025em}
+h1 .acc{font-weight:300;color:light-dark(#4650C8,#A7AEF2)}
+:focus-visible{outline-color:var(--c)}
+/* --- estructura: barra lateral + barra superior --- */
+.app{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.rail{grid-row:1/3;grid-column:1;display:flex;flex-direction:column;align-items:center;gap:6px;width:106px;margin:14px 0 14px 14px;padding:12px 8px 14px;border-radius:32px;background:linear-gradient(180deg,#161A3A,#0E1128);border:1px solid light-dark(transparent,rgba(255,255,255,.07));box-shadow:0 24px 44px -22px rgba(10,12,40,.75);overflow-y:auto;scrollbar-width:none}
+:root[data-theme=light] .rail{background:linear-gradient(180deg,#262E80,#161B52)}
+.rlogo{display:grid;place-items:center;flex:none;width:58px;height:58px;margin-bottom:10px;border-radius:50%;background:#fff;box-shadow:0 6px 16px -8px #000a}
+.rlogo .reg circle{mix-blend-mode:multiply!important}
+.tabs{flex-direction:column;gap:6px;background:none;border:0;padding:0;border-radius:0;overflow:visible}
+.tabs a{position:relative;flex-direction:column;justify-content:center;gap:5px;width:90px;min-height:0;padding:11px 0 9px;border-radius:20px;color:#A9AFD8;font-size:13px;font-weight:600;transition:background .15s,color .15s}
+.tabs a svg{width:23px;height:23px}
+.tabs a:hover{color:#fff;background:rgba(255,255,255,.08)}
+.tabs a[aria-current=page]{background:#ECEEF8;color:#0D1022;box-shadow:0 8px 18px -8px #0008}
+.tabs a[aria-current=page] svg{stroke:currentColor}
+.tabs .bd{position:absolute;top:6px;right:16px;min-width:19px;padding:1px 5px;background:#FF4D5E;font-size:11.5px;font-weight:700;box-shadow:0 0 0 2px #151A42}
+.thm{flex:none;display:grid;place-items:center;width:52px;height:52px;margin-top:auto;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#fff}
+.thm:hover{background:rgba(255,255,255,.18)}
+.thm svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+:root:not([data-theme=light]) .thm{color:#FFD15C}
+.top{grid-column:2;gap:10px 14px;padding:16px 18px 8px;border:0;background:none}
+.crumb{display:flex;align-items:center;gap:9px;height:44px;padding:0 18px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:14.5px;font-weight:600;box-shadow:var(--sh)}
+.crumb b{font-weight:800;letter-spacing:-.02em}.crumb span[aria-hidden]{color:var(--mut)}
+.pill{background:none;padding:6px 4px;color:var(--mut);font-size:13.5px}
+.pill i{background:#2BC48A;box-shadow:0 0 0 4px rgba(43,196,138,.18)}
+.pill.warn i{background:#F5A524;box-shadow:0 0 0 4px rgba(245,165,36,.18)}
+@media (min-width:1100px){.pill span{display:inline}.pill{padding:6px 4px}}
+.today b{font-stretch:100%}
+.hb{border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.who{display:flex;align-items:center;gap:9px;height:44px;padding:0 16px 0 6px;border-radius:999px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh)}
+.who .av{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#00A8E8,#EC008C);color:#fff;font-size:13px;font-weight:800}
+.who .wn{line-height:1.15}.who b{display:block;font-size:14px;font-weight:700;color:var(--ink);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who small{display:block;font-size:11.5px;color:var(--mut)}
+.views{grid-column:2;grid-row:2}
+@media (max-width:1250px){.who .wn{display:none}.who{padding:0 6px}}
+/* --- tarjetas y controles comunes --- */
+.field{border:1px solid var(--line);border-radius:999px;background:var(--card);padding:0 14px}
+.field:focus-within{border-color:var(--c)}
+.chip{border:1px solid var(--line);background:var(--card);font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn{border:1px solid var(--line);border-radius:999px;background:var(--card);font-weight:600}
+.btn:hover{border-color:var(--c)}
+.btn.pri{background:linear-gradient(135deg,#5763E6,#3540BE);border-color:transparent;color:#fff;box-shadow:0 12px 22px -12px #3540BE}
+.btn.dng{color:var(--m)}
+.lnk{color:var(--cd)}
+/* --- calculadora --- */
+#v-rapida.on{gap:18px;padding:6px 18px 18px}
+.qa{padding:0;gap:20px}
+.calcbox,.qh{align-self:start;padding:20px;border-radius:28px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh)}
+.qh{padding:18px 20px}
+.disp{border:0;border-radius:22px;background:var(--soft);box-shadow:none}
+.disp.done{border:0;background:color-mix(in srgb,var(--y) 16%,var(--soft))}
+.disp.ask{box-shadow:0 0 0 2px var(--c)}
+.freq button{border:1px solid var(--line);background:var(--card);font-weight:600}
+.freq b{font-stretch:100%}
+.pad{gap:10px}
+.pad button{border:1px solid var(--line);border-radius:18px;background:var(--pad);font-weight:600;font-stretch:100%}
+.pad button:hover{border-color:var(--c)}
+.pad button:active,.pad button.hit{background:var(--op)}
+.pad .op{background:var(--op);border-color:transparent;color:var(--cd)}
+.pad .fn{background:var(--op);border-color:transparent;color:var(--m)}
+.pad .eq{background:#ECEEF8;border-color:transparent;color:light-dark(#fff,#0D1022)}
+:root[data-theme=light] .pad .eq{background:linear-gradient(160deg,#2A3290,#161B52)}
+.pad .eq.hit,.pad .eq:active{background:light-dark(#161B52,#fff)}
+.atab{border:1px solid var(--line);border-radius:999px;background:var(--card)}
+.atab.on{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.atab b{font-stretch:100%}
+.anew{border-radius:999px}
+.qh h3{font-weight:700}
+.ql{border-top:1px solid var(--line)}
+.ql li{border-radius:10px}
+/* --- caja --- */
+#v-caja.on{gap:14px;padding:0 18px 18px}
+.cat{padding:0 2px 24px}
+.srch{background:var(--bg);padding:8px 0 10px}
+.card{border:1px solid var(--line);border-radius:20px;background:var(--card);box-shadow:var(--sh)}
+.card:hover{border-color:var(--cc,var(--c));transform:translateY(-2px)}
+.card .cn{font-weight:700}
+.card .cp{font-stretch:100%}
+.card.add{border:1.5px dashed var(--line);box-shadow:none;background:transparent}
+.qchip{border-radius:999px;font-stretch:100%}
+.tk{margin-top:8px;border-radius:28px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh)}
+.paper{border-radius:18px 18px 0 0;box-shadow:0 1px 0 var(--line)}
+.rh{border-bottom:1px solid var(--line)}.rh b{font-stretch:100%;font-weight:700}
+.ln{border-bottom:1px dashed var(--line)}
+.step{border:1px solid var(--line);border-radius:999px}
+.step button{background:var(--soft)}
+.pu{border:1px solid var(--line);border-radius:12px}
+.qr b{font-stretch:100%}
+.qprev{border-radius:16px}
+/* --- bloque de cobro (naranja) --- */
+.pay{margin-top:8px;border:0;border-radius:30px;background:linear-gradient(150deg,var(--acc) 0%,var(--acc) 45%,var(--acc2) 100%);color:#fff;box-shadow:0 24px 44px -26px var(--acc);scrollbar-color:rgba(255,255,255,.35) transparent}
+#v-rapida .pay{margin-top:0}
+.pay>*{flex-shrink:0}
+.pay kbd{background:rgba(255,255,255,.16);border-color:transparent;color:#fff}
+.pay .tl,.pay .kl{color:rgba(255,255,255,.88)}
+.pay .tot{color:#fff}
+.pay .kf{border:1.5px solid rgba(255,255,255,.35);border-radius:16px;background:rgba(255,255,255,.14);color:rgba(255,255,255,.85)}
+.pay .kf:focus-within{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.25)}
+.pay .kf input::placeholder{color:rgba(255,255,255,.65)}
+.pay .seg{border-radius:999px;background:rgba(255,255,255,.18)}
+.pay .seg button{border-radius:999px;color:#fff;font-weight:600}
+.pay .seg button[aria-pressed=true]{background:#fff;color:var(--acc);font-weight:700}
+.pay .split{color:#fff}
+.pay .mix{border:1.5px solid rgba(255,255,255,.3);border-radius:18px}
+.pay .mixh .lnk{color:#fff}
+.pay .mixr select{border:1.5px solid rgba(255,255,255,.35);border-radius:14px;background:rgba(255,255,255,.14);color:#fff}
+.pay .mixr select option{color:#141634}
+.pay .bills button{border:1.5px solid rgba(255,255,255,.35);border-radius:999px;color:#fff}
+.pay .bills button:hover{border-color:#fff;background:rgba(255,255,255,.12)}
+.pay .vu{border-radius:18px;background:rgba(20,10,40,.22)}
+.pay .vu span{color:rgba(255,255,255,.9)}.pay .vu b{font-stretch:100%;color:#fff}
+.pay .vu.dim b{color:rgba(255,255,255,.55)}.pay .vu.falta b{color:#FFE680}
+.pay .go{border-radius:999px;background:#0D1022;color:#fff;font-stretch:100%;box-shadow:0 12px 24px -12px rgba(0,0,0,.7)}
+.pay .go:disabled{background:rgba(13,16,34,.4);color:rgba(255,255,255,.6)}
+.pay .go kbd{background:rgba(255,255,255,.16)}
+.pay .ghost{border:0;border-radius:999px;background:rgba(255,255,255,.2);color:#fff}
+.pay .ghost:hover{background:rgba(255,255,255,.3)}
+.pay .last{color:rgba(255,255,255,.85)}.pay .last button{color:#fff;text-decoration:underline;text-underline-offset:3px}
+.pay .calc{border-top:1px solid rgba(255,255,255,.25)}
+#calcR{font-stretch:100%}
+.mbar{background:linear-gradient(120deg,var(--acc),var(--acc2));border-top:0;border-radius:18px 18px 0 0}
+.mbar span{color:rgba(255,255,255,.9)}.mbar button{border-radius:999px;background:#0D1022}
+/* --- páginas: historial, deben, precios, ajustes --- */
+.page{padding-top:10px}
+.kpis{gap:14px;border:0;margin-bottom:18px}
+.kpi,.kpi+.kpi{padding:16px 18px;border:1px solid var(--line);border-radius:22px;background:var(--card);box-shadow:var(--sh)}
+.kpi b{font-stretch:100%;font-weight:700;letter-spacing:-.02em}
+.kpi.main b{letter-spacing:-.03em}
+.two{gap:16px}
+.two>div{padding:18px 20px;border:1px solid var(--line);border-radius:24px;background:var(--card);box-shadow:var(--sh)}
+.bar .bt{height:10px;border-radius:9px}.bar .bt i{border-radius:9px}
+.scroll{padding:8px 16px;border:1px solid var(--line);border-radius:24px;background:var(--card);box-shadow:var(--sh)}
+.tbl th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid var(--line)}
+#htbl tbody tr:hover,#ptbl tbody tr:hover{background:var(--soft)}
+.tag{border-radius:999px;padding:3px 10px}
+.tag.f{background:color-mix(in srgb,var(--c) 16%,transparent)}
+.dlist{padding:4px 18px;border:1px solid var(--line);border-radius:24px;background:var(--card);box-shadow:var(--sh)}
+.deb{border-radius:0}.deb:last-child{border-bottom:0}
+.deb .ds{font-stretch:100%}
+.panel{border:1px solid var(--line);border-radius:24px;background:var(--card);box-shadow:var(--sh)}
+.panel h2{font-weight:700}
+.fl input,.fl select,.fl textarea{border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.sug{border-radius:20px;background:color-mix(in srgb,var(--y) 10%,var(--card))}
+.seg.lt{border-radius:999px;padding:4px}.seg.lt button{border-radius:999px}
+.wa{border:1px solid var(--line);border-radius:999px}
+/* --- ventanas, avisos y arranque --- */
+.ov{background:rgba(5,6,16,.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.dlg{border:1px solid var(--line);border-radius:26px;background:var(--card)}
+.dlg h2{font-weight:700}
+.lqi{border:1px solid var(--line);border-radius:16px}
+.ipv{border-radius:18px}
+.keys kbd{justify-self:start}
+.toast{border-radius:16px;background:#1C2040;border:1px solid rgba(255,255,255,.1)}
+.boot{background:var(--bg)}
+/* --- pantallas medianas y celular --- */
+@media (max-width:1700px){.qa{grid-template-columns:minmax(0,720px)}.ln{grid-template-columns:auto auto minmax(0,1fr) 30px;grid-template-areas:"nm nm nm x" "st pu sb sb" "hn hn hn hn"}.ln .hint:empty{display:none}}
+@media (max-width:1179px){.side{gap:14px}}
+@media (max-width:760px){.app{display:block}.rail{position:sticky;top:0;z-index:30;flex-direction:row;width:auto;margin:0;padding:8px;border-radius:0 0 22px 22px;overflow-x:auto}:root[data-theme=light] .rail{background:linear-gradient(180deg,#262E80,#161B52)}
+.rlogo{display:none}.tabs{flex-direction:row;flex:none}.tabs a{width:auto;min-width:72px;padding:8px 10px}.thm{width:44px;height:44px;margin:0 0 0 auto}.top{padding:12px 14px 6px}.crumb{display:none}#v-rapida.on,#v-caja.on{padding:0 12px 16px}.tk,.pay{margin-top:0}}
 </style>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div class="boot" id="boot"><div><svg class="reg" width="56" height="56" viewBox="0 0 34 34" aria-hidden="true"><circle cx="12" cy="13" r="9" fill="#00a8e8"/><circle cx="22" cy="13" r="9" fill="#ec008c"/><circle cx="17" cy="21.5" r="9" fill="#ffe100"/></svg><p id="bootMsg">Abriendo tu caja…</p><div class="acts" id="bootAct" hidden><button class="btn pri" id="bRetry">Reintentar</button><button class="btn" id="bLocal">Trabajar solo en este equipo</button></div></div></div>
@@ -704,7 +876,7 @@ $('#bRetry').onclick=()=>{S.db?loadDB():connect()};
 $('#bLocal').onclick=()=>startLocal('Trabajando solo en este equipo.');
 
 /* ---------- encabezado ---------- */
-function renderHeader(){const t=ymd();const ss=salesIn(t,t).filter(s=>s.estado!=='anulada');$('#hTot').textContent=fmt(ss.reduce((a,s)=>a+s.total,0));$('#hN').textContent=plural(ss.length,'venta','ventas');$('#bSub').textContent=S.cfg.nombre||'Calculadora de caja';syncPill();renderBadge()}
+function renderHeader(){const t=ymd();const ss=salesIn(t,t).filter(s=>s.estado!=='anulada');$('#hTot').textContent=fmt(ss.reduce((a,s)=>a+s.total,0));$('#hN').textContent=plural(ss.length,'venta','ventas');$('#bSub').textContent=S.cfg.nombre||'Calculadora de caja';{const av=$('#avI');if(av){const w=String(S.cfg.nombre||'PapelCalc').trim().split(/\s+/).filter(Boolean);av.textContent=((w[0]||'P')[0]+(w[1]?w[1][0]:'')).toUpperCase()}}syncPill();renderBadge()}
 function syncPill(){const p=$('#pill'),f=failed.length;p.classList.toggle('warn',!!f||S.mode==='local');p.title=p.querySelector('span').textContent=f?plural(f,'cambio sin guardar','cambios sin guardar')+' · reintentar':S.mode==='db'?'Guardado en tu cuenta':'Guardado en este equipo'}
 $('#pill').onclick=()=>failed.length?retryFailed():go('ajustes');
 
@@ -1327,7 +1499,7 @@ $('#zoomSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;zoomV=
 applyZoom();
 /* ---------- navegación y teclado ---------- */
 const VIEWS=['rapida','caja','historial','fiados','precios','ajustes'],VK='papelcalc.vista';
-function route(){const h=location.hash.slice(1);let dv='rapida';try{dv=localStorage.getItem(VK)||'rapida'}catch(e){}view=VIEWS.includes(h)?h:(VIEWS.includes(dv)?dv:'rapida');if(view==='rapida'||view==='caja')try{localStorage.setItem(VK,view)}catch(e){}$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+view));$$('.tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(view==='rapida'){renderQuick();renderQuickSide()}else if(view==='historial')renderHist();else if(view==='fiados')renderFiados();else if(view==='precios')renderPrecios();else if(view==='ajustes')renderAjustes()}
+function route(){const h=location.hash.slice(1);let dv='rapida';try{dv=localStorage.getItem(VK)||'rapida'}catch(e){}view=VIEWS.includes(h)?h:(VIEWS.includes(dv)?dv:'rapida');if(view==='rapida'||view==='caja')try{localStorage.setItem(VK,view)}catch(e){}$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+view));$$('.tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});{const cr=$('#crumb'),ta=$('.tabs a[aria-current=page]');if(cr&&ta)cr.textContent=ta.textContent.trim()}if(view==='rapida'){renderQuick();renderQuickSide()}else if(view==='historial')renderHist();else if(view==='fiados')renderFiados();else if(view==='precios')renderPrecios();else if(view==='ajustes')renderAjustes()}
 function go(v){if(location.hash!=='#'+v)location.hash=v;else route()}
 window.addEventListener('hashchange',route);
 document.addEventListener('keydown',e=>{
@@ -1365,6 +1537,16 @@ document.addEventListener('keydown',e=>{
 /* ---------- inicio ---------- */
 if(hasClaude)connect();else startLocal();
 }
+</script>
+<script>
+(function(){
+  var SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  var MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+  var b=document.getElementById('thmBtn'),m=document.querySelector('meta[name=theme-color]');
+  function pinta(){var t=document.documentElement.dataset.theme==='light'?'light':'dark';b.innerHTML=t==='dark'?SUN:MOON;b.setAttribute('aria-label',t==='dark'?'Cambiar a modo claro':'Cambiar a modo oscuro');if(m)m.setAttribute('content',t==='dark'?'#090B16':'#EEF0FA')}
+  b.onclick=function(){var t=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=t;try{localStorage.setItem('papelcalc.tema',t)}catch(e){}pinta()};
+  pinta();
+})();
 </script>
 </body>
 </html>
