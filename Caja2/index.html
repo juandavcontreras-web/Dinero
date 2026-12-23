@@ -1893,7 +1893,7 @@ async function fbStart(){
   try{const ok=await Promise.race([fbLoad().then(()=>true),sleep(15000).then(()=>false)]);if(!ok)throw new Error('lento')}
   catch(e){return bootMsg('No hay conexión para abrir tu cuenta. Revisa el internet y toca Reintentar.',true)}
   try{
-    if(!FBP.app){FBP.app=firebase.initializeApp(FB);FBP.db=firebase.firestore();try{await FBP.db.enablePersistence({synchronizeTabs:true})}catch(e){}FBP.auth=firebase.auth()}
+    if(!FBP.app){FBP.app=firebase.initializeApp(FB,'punto2');FBP.db=FBP.app.firestore();try{await FBP.db.enablePersistence({synchronizeTabs:true})}catch(e){}FBP.auth=FBP.app.auth()}
   }catch(e){return bootMsg('No se pudo preparar la conexión. Toca Reintentar.',true)}
   if(FBP.unsub)FBP.unsub();
   let first=true;
