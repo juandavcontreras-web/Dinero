@@ -630,6 +630,9 @@ body:has(.ov) .toast button{display:none}
 .sheet .rc-s{margin-left:auto;width:min(260px,100%)}
 .rc-s p{display:flex;justify-content:space-between;margin:0}
 .rc-s .tt{font-size:17px;font-weight:800;border-top:1.5px solid #16181c;padding-top:6px;margin-top:4px}
+.rc-s .rc-ab{font-weight:800;border-top:1px dashed #888;padding-top:6px;margin-top:6px}
+.rc-s .rc-sm{font-size:11px;color:#555}
+.rc-dt{margin:8px 0 0;font-size:12px;color:#333;overflow-wrap:anywhere}
 .rc-f{text-align:center;color:#555;margin:14px 0 0;padding-top:10px;border-top:1px dashed #888}
 .rc-an{text-align:center;color:#c6006b;font-weight:800;margin:10px 0 0}
 #printArea{display:none}
@@ -693,7 +696,7 @@ body:has(.ov) .toast button{display:none}
     <div id="qCash"><span class="kl">Paga con</span><div class="kf"><span>$</span><input id="qRec" inputmode="numeric" placeholder="Exacto" aria-label="Paga con"></div><div class="bills" id="qBills"></div></div>
     <div class="vu dim" id="qVu"><span id="qVuL">Vuelto</span><b class="num" id="qVuV">$ 0</b></div>
     <button class="go" id="qGo" disabled>Cobrar y guardar <kbd>Enter</kbd></button>
-    <div class="alt"><button class="ghost" id="qFiado">Fiado <kbd>F</kbd></button><button class="ghost" id="qClr">Borrar <kbd>Esc</kbd></button></div>
+    <div class="alt"><button class="ghost" id="qFiado" title="Abono o fiado: paga una parte o nada y queda debiendo">Fiado <kbd>F</kbd></button><button class="ghost" id="qClr">Borrar <kbd>Esc</kbd></button></div>
     <p class="last">Solo se registran las ventas que cobras o guardas como fiado.</p>
   </div>
 </section>
@@ -731,7 +734,7 @@ body:has(.ov) .toast button{display:none}
     <div id="cashBox"><span class="kl">Paga con</span><div class="kf"><span>$</span><input id="rec" inputmode="numeric" placeholder="Exacto" aria-label="Paga con"></div><div class="bills" id="bills"></div></div>
     <div class="vu dim" id="vu"><span id="vuL">Vuelto</span><b class="num" id="vuV">$ 0</b></div>
     <button class="go" id="goBtn" disabled>Cobrar y guardar <kbd>F4</kbd></button>
-    <div class="alt a3"><button class="ghost" id="facBtn">Factura <kbd>F8</kbd></button><button class="ghost" id="fiaBtn">Fiado <kbd>F</kbd></button><button class="ghost" id="clrBtn">Limpiar <kbd>Esc</kbd></button></div>
+    <div class="alt a3"><button class="ghost" id="facBtn">Factura <kbd>F8</kbd></button><button class="ghost" id="fiaBtn" title="Abono o fiado: paga una parte o nada y queda debiendo">Fiado <kbd>F</kbd></button><button class="ghost" id="clrBtn">Limpiar <kbd>Esc</kbd></button></div>
     <p class="last" id="last"></p>
 
   </div>
@@ -1150,7 +1153,7 @@ function mixUI(p,seg,st,tot){const on=st.metodo==='Mixto';$('#'+p+'mixBox').hidd
 function vuUI(p,st,tot){
   const L=$(p?'#qVuL':'#vuL'),V=$(p?'#qVuV':'#vuV'),vu=$(p?'#qVu':'#vu'),ef=cashPart(st,tot),rec=p?st.rec:st.recibido;
   if(st.metodo!=='Efectivo'&&st.metodo!=='Mixto'){vu.className='vu';L.textContent='Pago por '+st.metodo;amount(V,tot)}
-  else if(rec>0&&tot>0){const d=rec-ef;vu.className='vu'+(d<0?' falta':'');L.textContent=d<0?'Falta':'Vuelto';amount(V,Math.abs(d))}
+  else if(rec>0&&tot>0){const d=rec-ef;vu.className='vu'+(d<0?' falta':'');L.textContent=d<0?(st.metodo==='Efectivo'?'Falta (abono)':'Falta'):'Vuelto';amount(V,Math.abs(d))}
   else if(st.metodo==='Mixto'){vu.className='vu';L.textContent='Recibe en efectivo';amount(V,ef)}
   else{vu.className='vu dim';L.textContent='Vuelto';amount(V,0)}
 }
@@ -1272,7 +1275,7 @@ function commitQuick(fd){
   if(fd&&fd.type)fd=null;
   const tot=qTotal();if(!(tot>0)){toast('Escribe una cuenta primero.');return}
   if(!fd&&!mixCheck(Q,tot))return;
-  const ef=fd?0:cashPart(Q,tot);if(ef>0&&Q.rec>0&&Q.rec<ef){toast('Con '+fmt(Q.rec)+' faltan '+fmt(ef-Q.rec)+'.');return}
+  const ef=fd?0:cashPart(Q,tot);if(ef>0&&Q.rec>0&&Q.rec<ef){if(Q.metodo!=='Efectivo'){toast('Con '+fmt(Q.rec)+' faltan '+fmt(ef-Q.rec)+'.');return}const ab=Q.rec;openFiado({total:tot,det:'',nombre:QA.list[QA.cur].name,abono:ab,aviso:'Paga '+fmt(ab)+' y la cuenta es de '+fmt(tot)+': queda como abono.',onSave:x=>commitQuick(x)});return}
   const now=Date.now(),rec=fd?fd.abono:ef>0?(Q.rec>0?Q.rec:ef):tot,pg=fd?null:pagosOf(Q,tot);
   const s={id:'v'+now.toString(36)+Math.random().toString(36).slice(2,5),t:now,fecha:ymd(new Date(now)),items:[{p:null,n:'Venta rápida',q:1,u:tot}],sub:tot,dto:null,total:tot,metodo:fd?'Fiado':Q.metodo,recibido:rec,vuelto:fd?0:ef>0?Math.max(0,rec-ef):0,estado:'ok',fac:null,rapida:true,x:/[+\-*/%]/.test(Q.ex)?dispEx(Q.ex):''};
   if(fd){const d=addDebt(fd,s);s.fiado={id:d.id,nombre:d.nombre,det:fd.det||''}}
@@ -1280,7 +1283,8 @@ function commitQuick(fd){
   putSale(s);lastSale=s;QA.list[QA.cur].name='';Q.last={total:tot,vuelto:s.vuelto,metodo:s.metodo,t:now,s};Q.ex='';Q.rec=0;Q.ask=false;Q.undo=[];Q.metodo='Efectivo';Q.mix={m:'Nequi',v:0};$('#qRec').value='';
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   renderQuick();renderQuickSide();renderHeader();renderLast();
-  toast(fd?'Fiado guardado: '+s.fiado.nombre+' debe '+fmt(saldoOf(S.deud[s.fiado.id]))+'.':'Guardada: '+fmt(tot)+(s.vuelto>0?' · vuelto '+fmt(s.vuelto):''),{label:'Anular',fn:()=>{anularVenta(s);if(Q.last&&Q.last.s===s)Q.last=null;renderQuick();renderQuickSide();renderHeader();toast('Venta anulada.')}});
+  toast(fd?(fd.abono>0?'Abono guardado: ':'Fiado guardado: ')+s.fiado.nombre+' debe '+fmt(saldoOf(S.deud[s.fiado.id]))+'.':'Guardada: '+fmt(tot)+(s.vuelto>0?' · vuelto '+fmt(s.vuelto):''),{label:'Anular',fn:()=>{anularVenta(s);if(Q.last&&Q.last.s===s)Q.last=null;renderQuick();renderQuickSide();renderHeader();toast('Venta anulada.')}});
+  if(fd&&fd.inv)openInvoice(s);
 }
 function hit(k){const b=$(`#qPad [data-k="${k}"]`);if(b){b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),110)}}
 $('#qPad').addEventListener('mousedown',e=>e.preventDefault());$('#qFreq').addEventListener('mousedown',e=>e.preventDefault());
@@ -1334,9 +1338,9 @@ function checkout(inv,fia){
   const miss=T.lines.find(l=>!(l.u>0));
   if(miss){toast('Falta el precio de '+miss.n+'.');const i=$(`.ln[data-k="${CSS.escape(miss.k)}"] [data-a=u]`);i&&i.focus();return}
   const t=totals();
-  if(!fia){if(!mixCheck(T,t.total))return;const ef=cashPart(T,t.total);if(ef>0&&T.recibido>0&&T.recibido<ef){toast('Con '+fmt(T.recibido)+' faltan '+fmt(ef-T.recibido)+'.');return}}
+  let ab=0;if(!fia){if(!mixCheck(T,t.total))return;const ef=cashPart(T,t.total);if(ef>0&&T.recibido>0&&T.recibido<ef){if(T.metodo!=='Efectivo'){toast('Con '+fmt(T.recibido)+' faltan '+fmt(ef-T.recibido)+'.');return}ab=T.recibido}}
   const qs=[];for(const l of T.lines){const p=l.p&&S.P.get(l.p);if(!p||p.variable||!(p.precio>0))continue;const sug=priceFor(p,l.q);if(l.u!==sug)qs.push({l,p,sug,choice:'una'})}
-  const go=()=>fia?openFiado({total:t.total,det:T.lines.map(l=>l.q+' '+l.n).join(', '),nombre:TA.list[TA.cur].name,onSave:fd=>commit(false,qs,fd)}):commit(inv,qs);
+  const go=()=>fia||ab?openFiado({total:t.total,det:T.lines.map(l=>l.q+' '+l.n).join(', '),nombre:TA.list[TA.cur].name,abono:ab,inv:!!(ab&&inv),aviso:ab?'Paga '+fmt(ab)+' y la cuenta es de '+fmt(t.total)+': queda como abono.':'',onSave:fd=>commit(fd.inv,qs,fd)}):commit(inv,qs);
   qs.length?askLearn(qs,go):go();
 }
 function askLearn(qs,done){
@@ -1360,7 +1364,7 @@ function commit(inv,qs,fd){
   }
   putSale(s);lastSale=s;TA.list[TA.cur].name='';clearTicket(false);T.metodo='Efectivo';T.mix={m:'Nequi',v:0};segSet('#met','Efectivo');updateTotals();saveDraft();
   renderLast();renderHeader();renderCat();
-  if(fd)toast('Fiado guardado: '+s.fiado.nombre+' debe '+fmt(saldoOf(S.deud[s.fiado.id]))+'.');
+  if(fd)toast((fd.abono>0?'Abono guardado: ':'Fiado guardado: ')+s.fiado.nombre+' debe '+fmt(saldoOf(S.deud[s.fiado.id]))+'.',inv?null:{label:'Factura',fn:()=>openInvoice(s)});
   else toast('Venta guardada: '+fmt(s.total)+(s.vuelto>0?' · vuelto '+fmt(s.vuelto):''),inv?null:{label:'Factura',fn:()=>openInvoice(s)});
   if(learned.length)setTimeout(()=>toast('Aprendí: '+learned.join(', ')),400);
   if(inv)openInvoice(s);
@@ -1375,12 +1379,12 @@ function recHTML(s,F,f){
   const base=c.iva>0?Math.round(s.total/(1+c.iva/100)):0;
   const det=s.rapida&&s.x?s.x:'';
   const items=strip?s.items.map(it=>`<div class="it"><b>${esc(it.n)}</b><div><span>${det?esc(det):it.q+' × '+fmt(it.u)}</span><span>${fmt(it.q*it.u)}</span></div></div>`).join(''):`<table class="rc-i"><thead><tr><th>Cant.</th><th>Descripción</th><th class="r">V. unitario</th><th class="r">Total</th></tr></thead><tbody>${s.items.map(it=>`<tr><td>${it.q}</td><td>${esc(it.n)}${det?`<br><small style="color:#666">${esc(det)}</small>`:''}</td><td class="r">${fmt(it.u)}</td><td class="r">${fmt(it.q*it.u)}</td></tr>`).join('')}</tbody></table>`;
-  return`<div class="rc ${strip?'strip w'+f:'sheet'}"><div class="rc-top"><div class="rc-h">${c.logo?`<img src="${esc(c.logo)}" alt="">`:''}<div><b>${esc(c.nombre||'Tu papelería')}</b>${c.nit?`<span>NIT ${esc(c.nit)}</span>`:''}${c.dir?`<span>${esc(c.dir)}</span>`:''}${c.tel||c.correo?`<span>${esc([c.tel,c.correo].filter(Boolean).join(' · '))}</span>`:''}</div></div><div class="rc-t"><b>${esc(c.titulo||'Comprobante de venta')}</b>${F.num?`<span>No. ${esc(F.num)}</span>`:''}<span>${fh(F.t||s.t)}</span></div></div>${hasCli?`<div class="rc-c">${cl.nombre?`<span>Cliente: ${esc(cl.nombre)}</span>`:''}${cl.doc?`<span>CC/NIT: ${esc(cl.doc)}</span>`:''}${cl.tel?`<span>Tel: ${esc(cl.tel)}</span>`:''}${cl.correo?`<span>${esc(cl.correo)}</span>`:''}${cl.dir?`<span>${esc(cl.dir)}</span>`:''}</div>`:''}${items}<div class="rc-s"><p><span>Subtotal</span><span>${fmt(s.sub)}</span></p>${s.dto&&s.dto.m?`<p><span>Descuento${s.dto.tipo==='%'?' ('+s.dto.v+'%)':''}</span><span>− ${fmt(s.dto.m)}</span></p>`:''}${base?`<p><span>Base</span><span>${fmt(base)}</span></p><p><span>IVA ${esc(c.iva)}%</span><span>${fmt(s.total-base)}</span></p>`:''}<p class="tt"><span>Total</span><span>${fmt(s.total)}</span></p>${s.pagos?s.pagos.map(x=>`<p><span>Pago ${esc(x.m)}</span><span>${fmt(x.v)}</span></p>`).join(''):`<p><span>Pago</span><span>${esc(s.metodo)}</span></p>`}${hasCash(s)&&!s.fiado?`<p><span>Recibido${s.pagos?' en efectivo':''}</span><span>${fmt(s.recibido)}</span></p><p><span>Cambio</span><span>${fmt(s.vuelto)}</span></p>`:''}</div>${s.estado==='anulada'?'<p class="rc-an">Venta anulada</p>':''}${c.pie?`<p class="rc-f">${esc(c.pie)}</p>`:''}</div>`;
+  return`<div class="rc ${strip?'strip w'+f:'sheet'}"><div class="rc-top"><div class="rc-h">${c.logo?`<img src="${esc(c.logo)}" alt="">`:''}<div><b>${esc(c.nombre||'Tu papelería')}</b>${c.nit?`<span>NIT ${esc(c.nit)}</span>`:''}${c.dir?`<span>${esc(c.dir)}</span>`:''}${c.tel||c.correo?`<span>${esc([c.tel,c.correo].filter(Boolean).join(' · '))}</span>`:''}</div></div><div class="rc-t"><b>${esc(c.titulo||'Comprobante de venta')}</b>${F.num?`<span>No. ${esc(F.num)}</span>`:''}<span>${fh(F.t||s.t)}</span></div></div>${hasCli?`<div class="rc-c">${cl.nombre?`<span>Cliente: ${esc(cl.nombre)}</span>`:''}${cl.doc?`<span>CC/NIT: ${esc(cl.doc)}</span>`:''}${cl.tel?`<span>Tel: ${esc(cl.tel)}</span>`:''}${cl.correo?`<span>${esc(cl.correo)}</span>`:''}${cl.dir?`<span>${esc(cl.dir)}</span>`:''}</div>`:''}${items}${detFiado(s)?`<p class="rc-dt">Detalle: ${esc(detFiado(s))}</p>`:''}<div class="rc-s"><p><span>Subtotal</span><span>${fmt(s.sub)}</span></p>${s.dto&&s.dto.m?`<p><span>Descuento${s.dto.tipo==='%'?' ('+s.dto.v+'%)':''}</span><span>− ${fmt(s.dto.m)}</span></p>`:''}${base?`<p><span>Base</span><span>${fmt(base)}</span></p><p><span>IVA ${esc(c.iva)}%</span><span>${fmt(s.total-base)}</span></p>`:''}<p class="tt"><span>Total</span><span>${fmt(s.total)}</span></p>${s.fiado?abHTML(s):s.pagos?s.pagos.map(x=>`<p><span>Pago ${esc(x.m)}</span><span>${fmt(x.v)}</span></p>`).join(''):`<p><span>Pago</span><span>${esc(s.metodo)}</span></p>`}${hasCash(s)&&!s.fiado?`<p><span>Recibido${s.pagos?' en efectivo':''}</span><span>${fmt(s.recibido)}</span></p><p><span>Cambio</span><span>${fmt(s.vuelto)}</span></p>`:''}</div>${s.estado==='anulada'?'<p class="rc-an">Venta anulada</p>':''}${c.pie?`<p class="rc-f">${esc(c.pie)}</p>`:''}</div>`;
 }
 function openInvoice(s){
   if(s.estado==='anulada'){toast('Esta venta está anulada.');return}
-  let f=(s.fac&&s.fac.f)||S.cfg.formato||'80';const c=(s.fac&&s.fac.cli)||{};
-  const el=modal(`<div class="ih"><h2 id="iTit">${s.fac?'Factura '+esc(s.fac.num):'Factura de la venta'}</h2><span class="mut num">${fh(s.t)} · ${fmt(s.total)}</span></div><div class="inv"><form id="invF" autocomplete="off">${s.rapida?`<label class="fl">Concepto<input id="iK" value="${esc(s.items[0].n)}" placeholder="Ej: Copias e impresiones"></label>`:''}<label class="fl">Cliente (nombre o empresa)<input id="iN" list="cliList" value="${esc(c.nombre||'')}" placeholder="Opcional"></label><div class="g2"><label class="fl">Cédula o NIT<input id="iD" value="${esc(c.doc||'')}"></label><label class="fl">Teléfono<input id="iT" value="${esc(c.tel||'')}" inputmode="tel"></label></div><label class="fl">Correo<input id="iC" value="${esc(c.correo||'')}" inputmode="email"></label><label class="fl">Dirección<input id="iA" value="${esc(c.dir||'')}"></label><div class="fl">Formato<div class="seg lt" id="iF"><button type="button" data-v="80">Tirilla 80 mm</button><button type="button" data-v="58">Tirilla 58 mm</button><button type="button" data-v="carta">Hoja carta</button></div></div><datalist id="cliList">${Object.values(S.cli).map(x=>`<option value="${esc(x.nombre)}">${esc(x.doc||'')}</option>`).join('')}</datalist>${framed?'<p class="note">Aquí la impresión sale como PDF: al abrirlo aparece la ventana de imprimir.</p>':''}<div class="mact"><button type="button" class="btn" data-close>Cerrar</button><button type="button" class="btn" id="iPdf">Descargar PDF</button><button type="button" class="btn pri" id="iPrt">Imprimir</button></div></form><div class="ipv" id="iPv"></div></div>`,{wide:true});
+  let f=(s.fac&&s.fac.f)||S.cfg.formato||'80';const c=(s.fac&&s.fac.cli)||cliDeFiado(s);
+  const el=modal(`<div class="ih"><h2 id="iTit">${s.fac?'Factura '+esc(s.fac.num):'Factura de la venta'}</h2><span class="mut num">${fh(s.t)} · ${fmt(s.total)}${s.fiado?(abonosVenta(s).saldo>0?' · falta '+fmt(abonosVenta(s).saldo):' · pagada'):''}</span></div><div class="inv"><form id="invF" autocomplete="off">${s.rapida?`<label class="fl">Concepto<input id="iK" value="${esc(s.items[0].n==='Venta rápida'&&s.fiado&&s.fiado.det?s.fiado.det:s.items[0].n)}" placeholder="Ej: Copias e impresiones"></label>`:''}<label class="fl">Cliente (nombre o empresa)<input id="iN" list="cliList" value="${esc(c.nombre||'')}" placeholder="Opcional"></label><div class="g2"><label class="fl">Cédula o NIT<input id="iD" value="${esc(c.doc||'')}"></label><label class="fl">Teléfono<input id="iT" value="${esc(c.tel||'')}" inputmode="tel"></label></div><label class="fl">Correo<input id="iC" value="${esc(c.correo||'')}" inputmode="email"></label><label class="fl">Dirección<input id="iA" value="${esc(c.dir||'')}"></label><div class="fl">Formato<div class="seg lt" id="iF"><button type="button" data-v="80">Tirilla 80 mm</button><button type="button" data-v="58">Tirilla 58 mm</button><button type="button" data-v="carta">Hoja carta</button></div></div><datalist id="cliList">${Object.values(S.cli).map(x=>`<option value="${esc(x.nombre)}">${esc(x.doc||'')}</option>`).join('')}</datalist>${framed?'<p class="note">Aquí la impresión sale como PDF: al abrirlo aparece la ventana de imprimir.</p>':''}<div class="mact"><button type="button" class="btn" data-close>Cerrar</button><button type="button" class="btn" id="iPdf">Descargar PDF</button><button type="button" class="btn pri" id="iPrt">Imprimir</button></div></form><div class="ipv" id="iPv"></div></div>`,{wide:true});
   const getCli=()=>({nombre:$('#iN').value.trim(),doc:$('#iD').value.trim(),tel:$('#iT').value.trim(),correo:$('#iC').value.trim(),dir:$('#iA').value.trim()});
   const concept=()=>{const k=$('#iK');return k?k.value.trim()||'Venta rápida':null};
   const upd=()=>{segSet('#iF',f);const F=s.fac||{},cn=concept();const s2=cn?{...s,items:[{...s.items[0],n:cn}]}:s;$('#iPv').innerHTML=recHTML(s2,{num:F.num||nextNum(),t:F.t,cli:getCli()},f)};
@@ -1434,9 +1438,9 @@ function stripPDF(s,W,auto){
     a.HR();a.T(c.titulo||'Comprobante de venta',{size:9,bold:1,align:'center'});if(F.num)a.T('No. '+F.num,{size:9,bold:1,align:'center'});a.T(fh(F.t||s.t),{size:7.5,align:'center'});
     if(cl.nombre||cl.doc||cl.tel||cl.correo||cl.dir){a.HR();[['Cliente',cl.nombre],['CC/NIT',cl.doc],['Tel',cl.tel],['Correo',cl.correo],['Dir',cl.dir]].forEach(([k,v])=>{if(v)a.T(k+': '+v,{size:7.5})})}
     a.HR();const det=s.rapida&&s.x?pdfTxt(s.x):'';s.items.forEach(it=>{a.T(it.n,{size:8,bold:1});if(det){a.T(det,{size:7.5});a.LR('',fmt(it.q*it.u))}else a.LR(it.q+' x '+fmt(it.u),fmt(it.q*it.u))});
-    a.HR();a.LR('Subtotal',fmt(s.sub));if(s.dto&&s.dto.m)a.LR('Descuento'+(s.dto.tipo==='%'?' ('+s.dto.v+'%)':''),'- '+fmt(s.dto.m));
+    if(detFiado(s))a.T('Detalle: '+pdfTxt(detFiado(s)),{size:7.5});a.HR();a.LR('Subtotal',fmt(s.sub));if(s.dto&&s.dto.m)a.LR('Descuento'+(s.dto.tipo==='%'?' ('+s.dto.v+'%)':''),'- '+fmt(s.dto.m));
     if(c.iva>0){const b=Math.round(s.total/(1+c.iva/100));a.LR('Base',fmt(b));a.LR('IVA '+c.iva+'%',fmt(s.total-b))}
-    a.gap(1);a.LR('TOTAL',fmt(s.total),{size:11,bold:1});a.gap(1);if(s.pagos)s.pagos.forEach(x=>a.LR('Pago '+x.m,fmt(x.v),{size:7.5}));else a.LR('Pago',s.metodo,{size:7.5});
+    a.gap(1);a.LR('TOTAL',fmt(s.total),{size:11,bold:1});a.gap(1);if(s.fiado)abPDF(s,a);else if(s.pagos)s.pagos.forEach(x=>a.LR('Pago '+x.m,fmt(x.v),{size:7.5}));else a.LR('Pago',s.metodo,{size:7.5});
     if(hasCash(s)){a.LR(s.pagos?'Recibido en efectivo':'Recibido',fmt(s.recibido),{size:7.5});a.LR('Cambio',fmt(s.vuelto),{size:7.5})}
     if(s.estado==='anulada'){a.HR();a.T('VENTA ANULADA',{size:10,bold:1,align:'center'})}
     if(c.pie){a.HR();a.T(c.pie,{size:8,align:'center'})}
@@ -1455,12 +1459,15 @@ function cartaPDF(s,auto){
   const cx={q:M+3,d:M+20,u:W-M-38,t:W-M-3};
   const head=()=>{doc.setFillColor(238,239,241);doc.rect(M,y-5.2,W-2*M,8,'F');font(9,1);doc.text('Cant.',cx.q,y);doc.text('Descripción',cx.d,y);doc.text('V. unitario',cx.u,y,{align:'right'});doc.text('Total',cx.t,y,{align:'right'});y+=9};head();
   const det=s.rapida&&s.x?' ('+pdfTxt(s.x)+')':'';s.items.forEach(it=>{font(10);const ls=doc.splitTextToSize(it.n+det,cx.u-cx.d-24);const rh=ls.length*4.6;if(y+rh>Hh-45){doc.addPage();y=M+6;head();font(10)}doc.text(String(it.q),cx.q,y);doc.text(ls,cx.d,y);doc.text(fmt(it.u),cx.u,y,{align:'right'});doc.text(fmt(it.q*it.u),cx.t,y,{align:'right'});y+=rh-1.6;doc.setDrawColor(222);doc.setLineWidth(.2);doc.line(M,y,W-M,y);y+=6});
-  if(y>Hh-65){doc.addPage();y=M+6}
+  if(detFiado(s)){font(9.5);const ls=doc.splitTextToSize('Detalle: '+pdfTxt(detFiado(s)),W-2*M);doc.text(ls,M,y);y+=ls.length*4.6+2}
+  const AB=s.fiado?abonosVenta(s):null;
+  if(y>Hh-65-(AB?Math.max(1,AB.abonos.length)*5.3+26:0)){doc.addPage();y=M+6}
   y+=2;const lx=W-M-72;const TR=(k,v,b,sz=10)=>{font(sz,b);doc.text(k,lx,y);doc.text(String(v),cx.t,y,{align:'right'});y+=sz*.56};
   TR('Subtotal',fmt(s.sub));if(s.dto&&s.dto.m)TR('Descuento'+(s.dto.tipo==='%'?' ('+s.dto.v+'%)':''),'- '+fmt(s.dto.m));
   if(c.iva>0){const b=Math.round(s.total/(1+c.iva/100));TR('Base',fmt(b));TR('IVA '+c.iva+'%',fmt(s.total-b))}
   doc.setDrawColor(20);doc.setLineWidth(.4);doc.line(lx,y-2.5,W-M,y-2.5);y+=4;TR('TOTAL',fmt(s.total),1,13);y+=1;
-  if(s.pagos)s.pagos.forEach(x=>TR('Pago '+x.m,fmt(x.v),0,9.5));else TR('Forma de pago',s.metodo,0,9.5);if(hasCash(s)){TR(s.pagos?'Recibido en efectivo':'Recibido',fmt(s.recibido),0,9.5);TR('Cambio',fmt(s.vuelto),0,9.5)}
+  if(AB){y+=1;font(9.5,1);doc.text('Abonos',lx,y);y+=5.3;(AB.abonos.length?AB.abonos:[null]).forEach(x=>TR(x?dmy(ymd(new Date(x.t)))+' · '+x.metodo:'Sin abonos',fmt(x?x.v:0),0,9.5));if(AB.abonos.length>1)TR('Total abonado',fmt(AB.abonado),0,9.5);doc.setDrawColor(20);doc.setLineWidth(.4);doc.line(lx,y-2.5,W-M,y-2.5);y+=4;TR(AB.saldo>0?'SALDO PENDIENTE':'SALDO',AB.saldo>0?fmt(AB.saldo):'PAGADO',1,12);if(AB.saldo>0){font(8.5);doc.setTextColor(90);doc.text('Saldo al '+fh(Date.now()),lx,y);doc.setTextColor(0);y+=5}}
+  else if(s.pagos)s.pagos.forEach(x=>TR('Pago '+x.m,fmt(x.v),0,9.5));else TR('Forma de pago',s.metodo,0,9.5);if(hasCash(s)){TR(s.pagos?'Recibido en efectivo':'Recibido',fmt(s.recibido),0,9.5);TR('Cambio',fmt(s.vuelto),0,9.5)}
   if(s.estado==='anulada'){font(16,1);doc.setTextColor(198,0,107);doc.text('VENTA ANULADA',M,y-12);doc.setTextColor(0)}
   if(c.pie){font(9.5);doc.setTextColor(90);doc.text(c.pie,W/2,Hh-14,{align:'center'});doc.setTextColor(0)}
   if(auto)doc.autoPrint();return doc;
@@ -1530,9 +1537,9 @@ $('#hMore').onclick=()=>{H.page++;renderHist()};
 $('#htbl tbody').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const s=H.list.find(x=>x.id===tr.dataset.id);if(s)openSale(s)};
 function openSale(s){
   const an=s.estado==='anulada';
-  const el=modal(`<div class="ih"><h2>Venta de las ${hm(s.t)}</h2><span class="mut">${esc(largo(s.fecha))}</span></div><div class="sv"><div class="ipv">${recHTML(s,s.fac,'80')}</div><div class="sa"><p class="mut" style="margin:0 0 4px">Pago: <b style="color:var(--ink)">${esc(pagoTxt(s))}</b>${s.cambio?`<br>Corregido el ${fh(s.cambio.t)}. Antes: ${esc(s.cambio.antes)}`:''}</p>${an?'<p><span class="tag a">Venta anulada</span></p>':`<button class="btn pri" id="sFac">${s.fac?'Ver o editar factura':'Hacer factura'}</button>`}${s.fac&&!an?'<button class="btn" id="sPdf">Descargar factura PDF</button>':''}${an||s.fiado?'':'<button class="btn" id="sPay">Cambiar forma de pago</button>'}${s.fiado&&!an?'<p class="note" style="margin:0">Es un fiado: los pagos se registran en Fiados.</p>':''}${an?'':'<button class="btn dng" id="sAn">Anular venta</button>'}<button class="btn" data-close>Cerrar</button></div></div>`,{wide:true});
+  const el=modal(`<div class="ih"><h2>Venta de las ${hm(s.t)}</h2><span class="mut">${esc(largo(s.fecha))}</span></div><div class="sv"><div class="ipv">${recHTML(s,s.fac,'80')}</div><div class="sa"><p class="mut" style="margin:0 0 4px">Pago: <b style="color:var(--ink)">${esc(pagoTxt(s))}</b>${s.cambio?`<br>Corregido el ${fh(s.cambio.t)}. Antes: ${esc(s.cambio.antes)}`:''}</p>${an?'<p><span class="tag a">Venta anulada</span></p>':`<button class="btn pri" id="sFac">${s.fac?'Ver o editar factura':'Hacer factura'}</button>`}${s.fac&&!an?'<button class="btn" id="sPdf">Descargar factura PDF</button>':''}${an||s.fiado?'':'<button class="btn" id="sPay">Cambiar forma de pago</button>'}${s.fiado&&!an?fiadoNota(s):''}${an?'':'<button class="btn dng" id="sAn">Anular venta</button>'}<button class="btn" data-close>Cerrar</button></div></div>`,{wide:true});
   const yb=$('#sPay',el);if(yb)yb.onclick=()=>changePay(s);
-  const fb=$('#sFac',el);if(fb)fb.onclick=()=>openInvoice(s);
+  const fb=$('#sFac',el);if(fb)fb.onclick=()=>openInvoice(s);const rb=$('#sAb',el);if(rb)rb.onclick=()=>{const d=S.deud[s.fiado.id],e=d&&cuentasDe(d).by[s.id];if(d)payDebt(d,e&&e.m.id)};
   const pb=$('#sPdf',el);if(pb)pb.onclick=()=>output(s,s.fac.f||'80',false);
   const ab=$('#sAn',el);if(ab)ab.onclick=()=>confirmBox('Anular venta',`La venta de ${fmt(s.total)} de las ${hm(s.t)} queda en el historial marcada como anulada y deja de sumar en los totales.`,'Anular venta',()=>{anularVenta(s);renderHeader();if(view==='rapida'){if(Q.last?.s===s)Q.last=null;renderQuick();renderQuickSide()}else renderHist();renderLast();toast('Venta anulada.')},true);
 }
@@ -1591,19 +1598,63 @@ $('#csvBtn').onclick=()=>{
 const saldoOf=d=>d?(d.movs||[]).reduce((a,m)=>m.anulada?a:a+(m.tipo==='deuda'?m.v:-m.v),0):0;
 const findPerson=n=>{const k=norm(n);return Object.values(S.deud).find(d=>norm(d.nombre)===k)};
 function pendInfo(d){let run=0,start=null,dets=[];(d.movs||[]).filter(m=>!m.anulada).sort((a,b)=>a.t-b.t).forEach(m=>{const b=run;run+=m.tipo==='deuda'?m.v:-m.v;if(b<=0&&run>0){start=m.t;dets=[]}if(m.tipo==='deuda'&&run>0)dets.push(m.det||'');if(run<=0){start=null;dets=[]}});return{start,det:dets.filter(Boolean).join(' · ')}}
+/* Cada cuenta fiada guarda sus abonos: el pago marcado para una cuenta va primero a ella y lo que sobra, a la deuda más vieja. */
+function cuentasDe(d){
+  const q=[],by={};
+  ((d&&d.movs)||[]).filter(m=>!m.anulada).sort((a,b)=>a.t-b.t).forEach(m=>{
+    if(m.tipo==='deuda'){const e={m,rest:m.v,abonos:[]};q.push(e);by[m.id]=e;if(m.venta)by[m.venta]=e;return}
+    let v=m.v;const take=e=>{const x=Math.min(e.rest,v);if(x>0){e.rest-=x;v-=x;e.abonos.push({id:m.id,t:m.t,v:x,metodo:m.metodo||'Efectivo'})}};
+    const own=by[m.para]||by[m.venta];if(own)take(own);
+    for(const e of q){if(!(v>0))break;take(e)}
+  });
+  return{q,by};
+}
+function abonosVenta(s){
+  if(!s||!s.fiado)return null;
+  const d=S.deud[s.fiado.id],e=d&&cuentasDe(d).by[s.id];
+  if(e)return{abonos:e.abonos,abonado:e.m.v-e.rest,saldo:e.rest};
+  const r=s.recibido||0;return{abonos:r>0?[{t:s.t,v:r,metodo:'Efectivo'}]:[],abonado:r,saldo:Math.max(0,s.total-r)};
+}
+const detFiado=s=>{const d=(s&&s.fiado&&s.fiado.det)||'';return d&&d!==s.items.map(i=>i.q+' '+i.n).join(', ')&&s.items[0].n!==d?d:''};
+const mCorto=m=>m==='Transferencia'?'Transf.':m;
+function abHTML(s){
+  const A=abonosVenta(s);
+  return`<p class="rc-ab"><span>Abonos</span><span></span></p>${A.abonos.map(x=>`<p><span>${dmy(ymd(new Date(x.t)))} · ${esc(mCorto(x.metodo))}</span><span>${fmt(x.v)}</span></p>`).join('')||`<p><span>Sin abonos</span><span>${fmt(0)}</span></p>`}${A.abonos.length>1?`<p><span>Total abonado</span><span>${fmt(A.abonado)}</span></p>`:''}<p class="tt"><span>${A.saldo>0?'Saldo pendiente':'Saldo'}</span><span>${A.saldo>0?fmt(A.saldo):'Pagado'}</span></p>${A.saldo>0?`<p class="rc-sm"><span>Saldo al ${esc(fh(Date.now()))}</span></p>`:''}`;
+}
+function abPDF(s,a){
+  const A=abonosVenta(s);a.HR();a.T('ABONOS',{size:8,bold:1});
+  if(A.abonos.length)A.abonos.forEach(x=>a.LR(dmy(ymd(new Date(x.t)))+' · '+mCorto(x.metodo),fmt(x.v),{size:7.5}));else a.LR('Sin abonos',fmt(0),{size:7.5});
+  if(A.abonos.length>1)a.LR('Total abonado',fmt(A.abonado),{size:7.5});
+  a.gap(1);a.LR(A.saldo>0?'SALDO PENDIENTE':'SALDO',A.saldo>0?fmt(A.saldo):'PAGADO',{size:10,bold:1});if(A.saldo>0)a.T('Saldo al '+fh(Date.now()),{size:7});
+}
+function cliDeFiado(s){
+  if(!s.fiado)return{};const k=norm(s.fiado.nombre||''),hit=Object.values(S.cli).find(x=>norm(x.nombre||'')===k);if(hit)return hit;
+  const d=S.deud[s.fiado.id];return{nombre:s.fiado.nombre,tel:(d&&d.tel)||''};
+}
+async function ventaPorId(id,t){const f=ymd(new Date(t));for(const day of[f,addD(f,-1)]){await ensureRange(day);const v=S.days[day]&&S.days[day].ventas;if(v&&v[id])return v[id]}return null}
+async function facDeVenta(id,t){const s=await ventaPorId(id,t);if(!s){toast('No encontré esa venta en el historial.');return}if(s.estado==='anulada'){toast('Esa venta está anulada.');return}openInvoice(s)}
+function fiadoNota(s){
+  const A=abonosVenta(s),d=S.deud[s.fiado.id];
+  return`<p class="note" style="margin:0">${A.saldo>0?'Abonado '+fmt(A.abonado)+' · falta '+fmt(A.saldo)+'.':'Ya está pagada completa.'}</p>${A.saldo>0&&d?'<button class="btn" id="sAb">Registrar abono</button>':''}`;
+}
 function addDebt(fd,sale){
   let d=findPerson(fd.nombre);if(!d){d={id:uid('f'),nombre:fd.nombre.trim(),tel:'',movs:[],creado:Date.now()};S.deud[d.id]=d}
   const t=Date.now();d.movs.push({id:uid('m'),t,tipo:'deuda',v:fd.total,det:fd.det||'',venta:sale?sale.id:null});
-  if(fd.abono>0)d.movs.push({id:uid('m'),t:t+1,tipo:'pago',v:fd.abono,metodo:'Efectivo',nota:'Abono al llevarlo',venta:sale?sale.id:null});
+  if(fd.abono>0)d.movs.push({id:uid('m'),t:t+1,tipo:'pago',v:fd.abono,metodo:fd.metodo||'Efectivo',nota:'Abono inicial',venta:sale?sale.id:null});
   savePerson(d);renderBadge();return d;
 }
 function anularVenta(s){patchSale(s,{estado:'anulada',anT:Date.now()});if(s.fiado){const d=S.deud[s.fiado.id];if(d){d.movs.forEach(m=>{if(m.venta===s.id)m.anulada=true});savePerson(d)}}renderBadge();if(view==='fiados')renderFiados()}
 function renderBadge(){const n=Object.values(S.deud).filter(d=>saldoOf(d)>0).length;$('#fBadge').textContent=n?n:''}
-function openFiado({total,det,onSave,nombre}){
-  const el=modal(`<h2>Queda debiendo</h2><p class="mut">Total de la venta: <b class="num">${fmt(total)}</b></p><form id="fdF" autocomplete="off"><label class="fl">Nombre de quien debe<input id="fdN" list="fdL" value="${esc(nombre||'')}" placeholder="Ej: Carlos, el de la tienda"></label><datalist id="fdL">${Object.values(S.deud).map(d=>`<option value="${esc(d.nombre)}"></option>`).join('')}</datalist><label class="fl">Qué pidió (opcional)<textarea id="fdD" rows="3" placeholder="Ej: 20 copias, 2 fotos 4x6">${esc(det||'')}</textarea></label><label class="fl">Abona ahora (opcional)<input id="fdA" inputmode="numeric" placeholder="$ 0"></label><p class="fdS" id="fdS"></p><div class="mact"><button type="button" class="btn" data-close>Cancelar</button><button class="btn pri">Guardar fiado</button></div></form>`);
-  const sum=()=>{const ab=toNum($('#fdA').value),d=findPerson($('#fdN').value||''),prev=saldoOf(d),debe=Math.max(0,total-ab);$('#fdS').textContent=(ab>=total?'Si paga todo, usa Cobrar.':'Queda debiendo '+fmt(debe)+'.')+(prev>0?' Ya debía '+fmt(prev)+': en total deberá '+fmt(prev+debe)+'.':'')};
+function openFiado({total,det,onSave,nombre,abono=0,metodo='Efectivo',inv=false,aviso=''}){
+  let met=['Nequi','Daviplata','Transferencia'].includes(metodo)?metodo:'Efectivo';
+  const el=modal(`<h2>Abono o fiado</h2><p class="mut">${aviso?esc(aviso)+'<br>':''}Total de la venta: <b class="num">${fmt(total)}</b></p><form id="fdF" autocomplete="off"><label class="fl">Nombre del cliente<input id="fdN" list="fdL" value="${esc(nombre||'')}" placeholder="Ej: Carlos, el de la tienda"></label><datalist id="fdL">${Object.values(S.deud).map(d=>`<option value="${esc(d.nombre)}"></option>`).join('')}</datalist><label class="fl">Qué pidió (opcional)<textarea id="fdD" rows="3" placeholder="Ej: 20 copias, 2 fotos 4x6">${esc(det||'')}</textarea></label><label class="fl">Abona ahora<input id="fdA" inputmode="numeric" placeholder="$ 0 si no abona nada" value="${abono>0?uVal(abono):''}"></label><div class="fl">Cómo abona<div class="seg lt" id="fdM"><button type="button" data-v="Efectivo">Efectivo</button><button type="button" data-v="Nequi">Nequi</button><button type="button" data-v="Daviplata">Daviplata</button><button type="button" data-v="Transferencia">Transf.</button></div></div><p class="fdS" id="fdS"></p><p class="note" style="margin:0 0 4px">La factura muestra el total, los abonos y lo que falta por pagar.</p><div class="mact"><button type="button" class="btn" data-close>Cancelar</button><button type="button" class="btn${inv?'':' pri'}" data-sv="">Guardar</button><button type="button" class="btn${inv?' pri':''}" data-sv="f">Guardar y hacer factura</button></div></form>`);
+  const sum=()=>{const ab=toNum($('#fdA').value),d=findPerson($('#fdN').value||''),prev=saldoOf(d),debe=Math.max(0,total-ab);$('#fdS').textContent=ab>=total?'Si paga todo, usa Cobrar.':(ab>0?'Abona '+fmt(ab)+'. ':'')+'Queda debiendo '+fmt(debe)+'.'+(prev>0?' Ya debía '+fmt(prev)+': en total deberá '+fmt(prev+debe)+'.':'')};
+  segSet('#fdM',met);$('#fdM',el).onclick=e=>{const b=e.target.closest('button');if(b){met=b.dataset.v;segSet('#fdM',met)}};
+  const save=f=>{const n=$('#fdN').value.trim(),ab=toNum($('#fdA').value);if(!n){toast('Escribe el nombre del cliente.');$('#fdN').focus();return}if(ab>=total){toast('Si paga todo, usa Cobrar.');return}const det=$('#fdD').value.trim();closeModal();onSave({nombre:n,det,total,abono:ab,metodo:met,inv:f})};
   $('#fdF',el).addEventListener('input',sum);sum();
-  $('#fdF',el).onsubmit=e=>{e.preventDefault();const n=$('#fdN').value.trim(),ab=toNum($('#fdA').value);if(!n){toast('Escribe el nombre de quien debe.');$('#fdN').focus();return}if(ab>=total){toast('Si paga todo, usa Cobrar.');return}const det=$('#fdD').value.trim();closeModal();onSave({nombre:n,det,total,abono:ab})};
+  $('#fdF',el).addEventListener('submit',e=>{e.preventDefault();save(inv)});
+  $('#fdF',el).addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();save(inv)}});
+  $('#fdF',el).addEventListener('click',e=>{const b=e.target.closest('[data-sv]');if(b)save(b.dataset.sv==='f')});
 }
 function renderFiados(){
   const all=Object.values(S.deud),terms=norm($('#fq').value).split(' ').filter(Boolean);
@@ -1624,21 +1675,23 @@ $('#fPaid').onclick=e=>{const b=e.target.closest('[data-rs]');if(b&&S.deud[b.dat
 function reminder(d){const pi=pendInfo(d);return'Hola '+d.nombre+', te recuerdo que tienes pendiente '+fmt(saldoOf(d))+' en '+(S.cfg.nombre||'la papelería')+(pi.det?' por: '+pi.det:'')+'. ¡Gracias!'}
 function openPerson(d){
   const sd=saldoOf(d),tel=(d.tel||'').replace(/\D/g,''),wa=tel?'https://wa.me/'+(tel.length===10?'57'+tel:tel)+'?text='+encodeURIComponent(reminder(d)):'';
-  const movs=(d.movs||[]).slice().sort((a,b)=>b.t-a.t);
-  const el=modal(`<div class="ih"><h2>${esc(d.nombre)}</h2><b class="big num" style="font-size:30px;color:${sd>0?'var(--m)':'var(--cd)'}">${sd>0?'Debe '+fmt(sd):'A paz y salvo'}</b></div><div class="g2"><label class="fl">Nombre<input id="pN" value="${esc(d.nombre)}"></label><label class="fl">Celular (para WhatsApp)<input id="pT" value="${esc(d.tel||'')}" inputmode="tel" placeholder="Opcional"></label></div><ul class="mv">${movs.map(m=>`<li class="${m.anulada?'anul':''}"><span class="num mut">${fh(m.t)}</span><span>${m.tipo==='deuda'?'Se llevó'+(m.det?': '+esc(m.det):''):'Pagó'+(m.metodo?' en '+esc(m.metodo).toLowerCase():'')+(m.nota?' · '+esc(m.nota):'')}${m.anulada?' (anulado)':''}</span><b class="num ${m.tipo}">${m.tipo==='deuda'?'+':'−'} ${fmt(m.v)}</b>${!m.venta&&!m.anulada?`<button class="dl" data-an="${esc(m.id)}" aria-label="Anular este movimiento">×</button>`:'<span></span>'}</li>`).join('')||'<li><span></span><span class="mut">Sin movimientos</span></li>'}</ul><div class="mact">${wa?`<a class="wa" href="${esc(wa)}" target="_blank" rel="noopener">Recordar por WhatsApp</a>`:''}${sd>0?'<button class="btn" id="pCopy">Copiar recordatorio</button>':''}<button class="btn" id="pMore">Anotar más</button>${sd>0?'<button class="btn pri" id="pPay">Registrar pago</button>':''}<button class="btn" data-close>Cerrar</button></div>`,{wide:true});
+  const movs=(d.movs||[]).slice().sort((a,b)=>b.t-a.t),C=cuentasDe(d),cTxt=e=>e?(e.rest>0?` · <span class="mut">falta ${fmt(e.rest)}</span>`:' · <span class="mut">pagada</span>'):'';
+  const el=modal(`<div class="ih"><h2>${esc(d.nombre)}</h2><b class="big num" style="font-size:30px;color:${sd>0?'var(--m)':'var(--cd)'}">${sd>0?'Debe '+fmt(sd):'A paz y salvo'}</b></div><div class="g2"><label class="fl">Nombre<input id="pN" value="${esc(d.nombre)}"></label><label class="fl">Celular (para WhatsApp)<input id="pT" value="${esc(d.tel||'')}" inputmode="tel" placeholder="Opcional"></label></div><ul class="mv">${movs.map(m=>`<li class="${m.anulada?'anul':''}"><span class="num mut">${fh(m.t)}</span><span>${m.tipo==='deuda'?'Se llevó'+(m.det?': '+esc(m.det):'')+cTxt(C.by[m.id])+(m.venta&&!m.anulada?` <button type="button" class="lnk" data-fv="${esc(m.venta)}" data-ft="${m.t}">Factura</button>`:''):'Pagó'+(m.metodo?' en '+esc(m.metodo).toLowerCase():'')+(m.nota?' · '+esc(m.nota):'')}${m.anulada?' (anulado)':''}</span><b class="num ${m.tipo}">${m.tipo==='deuda'?'+':'−'} ${fmt(m.v)}</b>${!m.venta&&!m.anulada?`<button class="dl" data-an="${esc(m.id)}" aria-label="Anular este movimiento">×</button>`:'<span></span>'}</li>`).join('')||'<li><span></span><span class="mut">Sin movimientos</span></li>'}</ul><div class="mact">${wa?`<a class="wa" href="${esc(wa)}" target="_blank" rel="noopener">Recordar por WhatsApp</a>`:''}${sd>0?'<button class="btn" id="pCopy">Copiar recordatorio</button>':''}<button class="btn" id="pMore">Anotar más</button>${sd>0?'<button class="btn pri" id="pPay">Registrar pago</button>':''}<button class="btn" data-close>Cerrar</button></div>`,{wide:true});
   const upd=()=>{const n=$('#pN').value.trim();if(n)d.nombre=n;d.tel=$('#pT').value.trim();savePerson(d);if(view==='fiados')renderFiados()};
   $('#pN',el).onchange=upd;$('#pT',el).onchange=()=>{upd();openPerson(d)};
   const cp=$('#pCopy',el);if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(reminder(d));toast('Recordatorio copiado.')}catch(e){toast('No pude copiar el texto.')}};
-  $('#pMore',el).onclick=()=>newDebt(d);const pp=$('#pPay',el);if(pp)pp.onclick=()=>payDebt(d);
+  $('#pMore',el).onclick=()=>newDebt(d);el.addEventListener('click',e=>{const b=e.target.closest('[data-fv]');if(b)facDeVenta(b.dataset.fv,+b.dataset.ft)});const pp=$('#pPay',el);if(pp)pp.onclick=()=>payDebt(d);
   el.addEventListener('click',e=>{const b=e.target.closest('[data-an]');if(!b)return;const m=d.movs.find(x=>x.id===b.dataset.an);if(m)confirmBox('Anular movimiento','Este movimiento deja de contar en lo que debe '+d.nombre+'.','Anular',()=>{m.anulada=true;savePerson(d);renderBadge();if(view==='fiados')renderFiados();openPerson(d)},true)});
 }
-function payDebt(d){
-  const sd=saldoOf(d);let met='Efectivo';
-  const el=modal(`<h2>Registrar pago</h2><p class="mut">${esc(d.nombre)} debe <b class="num">${fmt(sd)}</b>.</p><form id="pyF"><label class="fl">Cuánto paga<input id="pyV" inputmode="numeric" value="${uVal(sd)}"></label><div class="fl">Forma de pago<div class="seg lt" id="pyM"><button type="button" data-v="Efectivo">Efectivo</button><button type="button" data-v="Nequi">Nequi</button><button type="button" data-v="Daviplata">Daviplata</button><button type="button" data-v="Transferencia">Transf.</button></div></div><p class="fdS" id="pyS"></p><div class="mact"><button type="button" class="btn" data-close>Cancelar</button><button class="btn pri">Guardar pago</button></div></form>`);
+function payDebt(d,para){
+  const sd=saldoOf(d),pend=cuentasDe(d).q.filter(e=>e.rest>0);let met='Efectivo',p=pend.some(e=>e.m.id===para)?para:'';
+  const restOf=id=>{const e=pend.find(x=>x.m.id===id);return e?e.rest:sd};
+  const el=modal(`<h2>Registrar abono o pago</h2><p class="mut">${esc(d.nombre)} debe <b class="num">${fmt(sd)}</b>.</p><form id="pyF">${pend.length>1?`<label class="fl">A qué cuenta abona<select id="pyP"><option value="">A la más vieja primero</option>${pend.map(e=>`<option value="${esc(e.m.id)}"${e.m.id===p?' selected':''}>${esc(dmy(ymd(new Date(e.m.t)))+' · '+(e.m.det||'Sin detalle').slice(0,42)+' · falta '+fmt(e.rest))}</option>`).join('')}</select></label>`:''}<label class="fl">Cuánto paga<input id="pyV" inputmode="numeric" value="${uVal(restOf(p))}"></label><div class="fl">Forma de pago<div class="seg lt" id="pyM"><button type="button" data-v="Efectivo">Efectivo</button><button type="button" data-v="Nequi">Nequi</button><button type="button" data-v="Daviplata">Daviplata</button><button type="button" data-v="Transferencia">Transf.</button></div></div><p class="fdS" id="pyS"></p><div class="mact"><button type="button" class="btn" data-close>Cancelar</button><button class="btn pri">Guardar pago</button></div></form>`);
   const sum=()=>{const v=toNum($('#pyV').value);$('#pyS').textContent=v>sd?'Es más de lo que debe.':v===sd?'Queda a paz y salvo.':'Seguirá debiendo '+fmt(sd-v)+'.'};
   segSet('#pyM',met);$('#pyM',el).onclick=e=>{const b=e.target.closest('button');if(b){met=b.dataset.v;segSet('#pyM',met)}};
+  const ps=$('#pyP',el);if(ps)ps.onchange=()=>{p=ps.value;$('#pyV').value=uVal(restOf(p));sum()};
   $('#pyV',el).addEventListener('input',sum);sum();
-  $('#pyF',el).onsubmit=e=>{e.preventDefault();const v=toNum($('#pyV').value);if(!(v>0)||v>sd){toast(v>sd?'Es más de lo que debe.':'Escribe cuánto paga.');return}d.movs.push({id:uid('m'),t:Date.now(),tipo:'pago',v,metodo:met});savePerson(d);closeModal();renderBadge();if(view==='fiados')renderFiados();toast(v===sd?d.nombre+' quedó a paz y salvo.':'Pago guardado. '+d.nombre+' debe '+fmt(sd-v)+'.')};
+  $('#pyF',el).onsubmit=e=>{e.preventDefault();const v=toNum($('#pyV').value);if(!(v>0)||v>sd){toast(v>sd?'Es más de lo que debe.':'Escribe cuánto paga.');return}const mv={id:uid('m'),t:Date.now(),tipo:'pago',v,metodo:met};if(p)mv.para=p;d.movs.push(mv);savePerson(d);closeModal();renderBadge();if(view==='fiados')renderFiados();const hit=cuentasDe(d).q.find(x=>x.m.venta&&x.abonos.some(a=>a.id===mv.id));toast(v===sd?d.nombre+' quedó a paz y salvo.':'Pago guardado. '+d.nombre+' debe '+fmt(sd-v)+'.',hit?{label:'Factura',fn:()=>facDeVenta(hit.m.venta,hit.m.t)}:null)};
 }
 function newDebt(d){
   const el=modal(`<h2>Anotar deuda</h2><p class="mut">Para deudas que no pasaron por la caja, como una cuenta vieja.</p><form id="ndF" autocomplete="off"><label class="fl">Nombre<input id="ndN" list="ndL" value="${esc(d?d.nombre:'')}"></label><datalist id="ndL">${Object.values(S.deud).map(x=>`<option value="${esc(x.nombre)}"></option>`).join('')}</datalist><label class="fl">Valor<input id="ndV" inputmode="numeric" placeholder="$ 0"></label><label class="fl">Qué pidió (opcional)<textarea id="ndD" rows="3"></textarea></label><div class="mact"><button type="button" class="btn" data-close>Cancelar</button><button class="btn pri">Guardar</button></div></form>`);
@@ -1720,8 +1773,8 @@ function modal(html,o={}){closeModal();const ov=document.createElement('div');ov
   $('.app').inert=true;$('.dlg',ov).setAttribute('aria-label',$('h2',ov)?.textContent||'PapelCalc');const f=ov.querySelector('input:not([type=radio]):not([type=checkbox]),select,.pri,button');if(f)f.focus({preventScroll:true});return ov.firstElementChild}
 function closeModal(){if(!MOD)return;const m=MOD;MOD=null;m.ov.remove();$('.app').inert=false;try{m.back&&m.back.focus&&m.back.focus()}catch(e){}}
 function confirmBox(title,msg,ok,fn,danger){const el=modal(`<h2>${esc(title)}</h2><p>${esc(msg)}</p><div class="mact"><button class="btn" data-close>Cancelar</button><button class="btn ${danger?'dng':'pri'}" id="cbOk">${esc(ok)}</button></div>`);$('#cbOk',el).onclick=()=>{closeModal();fn()}}
-function toast(msg,actn){const t=document.createElement('div');t.className='toast'+(/^(Guardada|Venta guardada|Fiado guardado|Pago guardado)/.test(msg)?' success':'');const sp=document.createElement('span');sp.textContent=msg;t.appendChild(sp);if(actn){const b=document.createElement('button');b.textContent=actn.label;b.onclick=()=>{t.remove();actn.fn()};t.appendChild(b)}const box=$('#toasts');while(box.children.length>2)box.firstElementChild.remove();box.appendChild(t);const ms=actn?7000:4200;setTimeout(()=>t.classList.add('out'),ms-400);setTimeout(()=>t.remove(),ms)}
-const KEYS=[['F2','Buscar producto (Caja)'],['Número + clic','Agregar esa cantidad (ej. 20 y luego Copia)'],['F3','Escribir la venta en texto'],['F4','Cobrar y guardar'],['Enter en “Paga con”','Cobrar'],['F8','Factura de la cuenta o de la última venta'],['F9','Cuenta suelta'],['Esc','Cerrar ventana o limpiar la cuenta'],['Ctrl + Z','Deshacer el último cambio de la cuenta'],['F','Fiado: la persona queda debiendo (Caja y Calculadora)'],['N','Otra cuenta: deja esta en espera y atiende a otro cliente'],['Re Pág / Av Pág','Cambiar entre cuentas en espera'],['Alt + 1 a 6','Calculadora, Caja, Historial, Fiados, Precios, Ajustes'],['Calculadora: números y + − × ÷','Escribe la cuenta con el teclado numérico'],['Calculadora: punto','Agrega 000'],['Calculadora: Enter','Pide con cuánto paga; otro Enter guarda'],['Alt + 7','Clientes'],['?','Ver esta ayuda']];
+function toast(msg,actn){const t=document.createElement('div');t.className='toast'+(/^(Guardada|Venta guardada|Fiado guardado|Abono guardado|Pago guardado)/.test(msg)?' success':'');const sp=document.createElement('span');sp.textContent=msg;t.appendChild(sp);if(actn){const b=document.createElement('button');b.textContent=actn.label;b.onclick=()=>{t.remove();actn.fn()};t.appendChild(b)}const box=$('#toasts');while(box.children.length>2)box.firstElementChild.remove();box.appendChild(t);const ms=actn?7000:4200;setTimeout(()=>t.classList.add('out'),ms-400);setTimeout(()=>t.remove(),ms)}
+const KEYS=[['F2','Buscar producto (Caja)'],['Número + clic','Agregar esa cantidad (ej. 20 y luego Copia)'],['F3','Escribir la venta en texto'],['F4','Cobrar y guardar'],['Enter en “Paga con”','Cobrar'],['F8','Factura de la cuenta o de la última venta'],['F9','Cuenta suelta'],['Esc','Cerrar ventana o limpiar la cuenta'],['Ctrl + Z','Deshacer el último cambio de la cuenta'],['F','Abono o fiado: paga una parte o nada y queda debiendo (Caja y Calculadora)'],['N','Otra cuenta: deja esta en espera y atiende a otro cliente'],['Re Pág / Av Pág','Cambiar entre cuentas en espera'],['Alt + 1 a 6','Calculadora, Caja, Historial, Fiados, Precios, Ajustes'],['Calculadora: números y + − × ÷','Escribe la cuenta con el teclado numérico'],['Calculadora: punto','Agrega 000'],['Calculadora: Enter','Pide con cuánto paga; otro Enter guarda'],['Alt + 7','Clientes'],['?','Ver esta ayuda']];
 function help(){modal(`<h2>Atajos de teclado</h2><div class="keys">${KEYS.map(([k,v])=>`<kbd>${esc(k)}</kbd><span>${esc(v)}</span>`).join('')}</div><div class="mact"><button class="btn pri" data-close>Entendido</button></div>`)}
 $('#helpBtn').onclick=help;
 
