@@ -1384,7 +1384,7 @@ function recHTML(s,F,f){
 function openInvoice(s){
   if(s.estado==='anulada'){toast('Esta venta está anulada.');return}
   let f=(s.fac&&s.fac.f)||S.cfg.formato||'80';const c=(s.fac&&s.fac.cli)||cliDeFiado(s);
-  const el=modal(`<div class="ih"><h2 id="iTit">${s.fac?'Factura '+esc(s.fac.num):'Factura de la venta'}</h2><span class="mut num">${fh(s.t)} · ${fmt(s.total)}${s.fiado?(abonosVenta(s).saldo>0?' · falta '+fmt(abonosVenta(s).saldo):' · pagada'):''}</span></div><div class="inv"><form id="invF" autocomplete="off">${s.rapida?`<label class="fl">Concepto<input id="iK" value="${esc(s.items[0].n==='Venta rápida'&&s.fiado&&s.fiado.det?s.fiado.det:s.items[0].n)}" placeholder="Ej: Copias e impresiones"></label>`:''}<label class="fl">Cliente (nombre o empresa)<input id="iN" list="cliList" value="${esc(c.nombre||'')}" placeholder="Opcional"></label><div class="g2"><label class="fl">Cédula o NIT<input id="iD" value="${esc(c.doc||'')}"></label><label class="fl">Teléfono<input id="iT" value="${esc(c.tel||'')}" inputmode="tel"></label></div><label class="fl">Correo<input id="iC" value="${esc(c.correo||'')}" inputmode="email"></label><label class="fl">Dirección<input id="iA" value="${esc(c.dir||'')}"></label><div class="fl">Formato<div class="seg lt" id="iF"><button type="button" data-v="80">Tirilla 80 mm</button><button type="button" data-v="58">Tirilla 58 mm</button><button type="button" data-v="carta">Hoja carta</button></div></div><datalist id="cliList">${Object.values(S.cli).map(x=>`<option value="${esc(x.nombre)}">${esc(x.doc||'')}</option>`).join('')}</datalist>${framed?'<p class="note">Aquí la impresión sale como PDF: al abrirlo aparece la ventana de imprimir.</p>':''}<div class="mact"><button type="button" class="btn" data-close>Cerrar</button><button type="button" class="btn" id="iPdf">Descargar PDF</button><button type="button" class="btn pri" id="iPrt">Imprimir</button></div></form><div class="ipv" id="iPv"></div></div>`,{wide:true});
+  const el=modal(`<div class="ih"><h2 id="iTit">${s.fac?'Factura '+esc(s.fac.num):'Factura de la venta'}</h2><span class="mut num">${fh(s.t)} · ${fmt(s.total)}${s.fiado?(abonosVenta(s).saldo>0?' · falta '+fmt(abonosVenta(s).saldo):' · pagada'):''}</span></div><div class="inv"><form id="invF" autocomplete="off">${s.rapida?`<label class="fl">Concepto<input id="iK" value="${esc(s.items[0].n==='Venta rápida'&&s.fiado&&s.fiado.det?s.fiado.det:s.items[0].n)}" placeholder="Ej: Copias e impresiones"></label>`:''}<label class="fl">Cliente (nombre o empresa)<input id="iN" list="cliList" value="${esc(c.nombre||'')}" placeholder="Opcional"></label><div class="g2"><label class="fl">Cédula o NIT<input id="iD" value="${esc(c.doc||'')}"></label><label class="fl">Teléfono<input id="iT" value="${esc(c.tel||'')}" inputmode="tel"></label></div><label class="fl">Correo<input id="iC" value="${esc(c.correo||'')}" inputmode="email"></label><label class="fl">Dirección<input id="iA" value="${esc(c.dir||'')}"></label><div class="fl">Formato<div class="seg lt" id="iF"><button type="button" data-v="80">Tirilla 80 mm</button><button type="button" data-v="58">Tirilla 58 mm</button><button type="button" data-v="carta">Hoja carta</button></div></div><datalist id="cliList">${Object.values(S.cli).map(x=>`<option value="${esc(x.nombre)}">${esc(x.doc||'')}</option>`).join('')}</datalist>${framed?'<p class="note">Aquí la impresión sale como PDF: al abrirlo aparece la ventana de imprimir.</p>':''}<div class="mact"><button type="button" class="btn" data-close>Cerrar</button><button type="button" class="btn" id="iPdf">Descargar PDF</button><button type="button" class="btn" id="iJpg">Descargar JPG</button><button type="button" class="btn pri" id="iPrt">Imprimir</button></div></form><div class="ipv" id="iPv"></div></div>`,{wide:true});
   const getCli=()=>({nombre:$('#iN').value.trim(),doc:$('#iD').value.trim(),tel:$('#iT').value.trim(),correo:$('#iC').value.trim(),dir:$('#iA').value.trim()});
   const concept=()=>{const k=$('#iK');return k?k.value.trim()||'Venta rápida':null};
   const upd=()=>{segSet('#iF',f);const F=s.fac||{},cn=concept();const s2=cn?{...s,items:[{...s.items[0],n:cn}]}:s;$('#iPv').innerHTML=recHTML(s2,{num:F.num||nextNum(),t:F.t,cli:getCli()},f)};
@@ -1397,9 +1397,9 @@ function openInvoice(s){
     const cn=concept();if(cn){s.items[0].n=cn;patchSale(s,{fac:s.fac,items:s.items})}else patchSale(s,{fac:s.fac});if(cli.nombre)saveCli((cli.doc||cli.nombre).toLowerCase(),cli);
     const tt=$('#iTit');if(tt)tt.textContent='Factura '+s.fac.num;
     renderLast();if(view==='historial')renderHist();else if(view==='rapida')renderQuickSide();
-    await output(s,f,print);
+    if(print==='jpg')await outputJPG(s,f);else await output(s,f,print);
   };
-  $('#iPdf',el).onclick=()=>emit(false);$('#iPrt',el).onclick=()=>emit(true);upd();
+  $('#iPdf',el).onclick=()=>emit(false);$('#iJpg',el).onclick=()=>emit('jpg');$('#iPrt',el).onclick=()=>emit(true);upd();
 }
 let pdfP=null;
 function needPDF(){if(window.jspdf)return Promise.resolve();if(pdfP)return pdfP;pdfP=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';sc.onload=()=>res();sc.onerror=()=>{pdfP=null;rej(new Error('pdf'))};document.head.appendChild(sc)});return pdfP}
@@ -1413,11 +1413,60 @@ async function output(s,f,print){
   if(print&&!framed){printHTML(recHTML(s,s.fac,f),f);return}
   try{await needPDF()}catch(e){toast('No se pudo cargar el generador de PDF. Revisa la conexión a internet.');return}
   const doc=f==='carta'?cartaPDF(s,print):stripPDF(s,f==='58'?58:80,print);
-  const name=safeName((s.fac?s.fac.num:'Venta '+fh(s.t).replace(/[\/:]/g,'-'))+(s.fac&&s.fac.cli&&s.fac.cli.nombre?' '+s.fac.cli.nombre:'')+(print?' imprimir':''))+'.pdf';
+  const name=facName(s,print?' imprimir':'')+'.pdf';
   if(await saveFile(name,doc.output('blob')))toast(print?'PDF listo: ábrelo y se abrirá la ventana de imprimir.':'PDF descargado.');
 }
-function stripDoc(W,build,auto){
-  const{jsPDF}=window.jspdf,M=3.5,CW=W-2*M;
+/* Lienzo con las mismas órdenes que usa el PDF: la imagen JPG sale igual a la factura en PDF. */
+const IMGC={};
+function prepImg(src){return src&&!IMGC[src]?new Promise(r=>{const i=new Image();i.onload=()=>{IMGC[src]=i;r()};i.onerror=()=>r();i.src=src}):Promise.resolve()}
+class LienzoDoc{
+  constructor(o={}){const f=o.format==='letter'?[215.9,279.4]:o.format||[210,297];this.W=f[0];this.H=f[1];this.k=this.W>100?6:10;this.pages=[];this.cur=null;this.fs=16;this.fw='';this.tc=this.dc='#000';this.fc='#000';this.lw=.2;this.dash=[]}
+  static mctx(){return LienzoDoc.m||(LienzoDoc.m=document.createElement('canvas').getContext('2d'))}
+  col(a){return a.length<3?`rgb(${a[0]},${a[0]},${a[0]})`:`rgb(${a[0]},${a[1]},${a[2]})`}
+  font(px){return this.fw+px+'px Helvetica, Arial, "Liberation Sans", sans-serif'}
+  ctx(){if(!this.cur){const c=document.createElement('canvas');c.width=Math.round(this.W*this.k);c.height=Math.round(this.H*this.k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);this.pages.push(c);this.cur=x}return this.cur}
+  setFont(f,st){this.fw=st==='bold'?'bold ':''}
+  setFontSize(s){this.fs=s}
+  setTextColor(...a){this.tc=this.col(a)}
+  setDrawColor(...a){this.dc=this.col(a)}
+  setFillColor(...a){this.fc=this.col(a)}
+  setLineWidth(w){this.lw=w}
+  setLineDashPattern(d){this.dash=d||[]}
+  mm(t){const m=LienzoDoc.mctx();m.font=this.font(100);return m.measureText(t).width/100*this.fs*.352778}
+  splitTextToSize(t,max){
+    const out=[];
+    for(const par of String(t).split('\n')){
+      let line='';
+      for(const w of par.split(' ')){
+        const cand=line?line+' '+w:w;
+        if(!line||this.mm(cand)<=max)line=cand;else{out.push(line);line=w}
+        while(line.length>1&&this.mm(line)>max){let i=line.length-1;while(i>1&&this.mm(line.slice(0,i))>max)i--;out.push(line.slice(0,i));line=line.slice(i)}
+      }
+      out.push(line);
+    }
+    return out;
+  }
+  text(t,x,y,o={}){const c=this.ctx(),k=this.k,ls=Array.isArray(t)?t:String(t).split('\n');c.font=this.font(this.fs*.352778*k);c.fillStyle=this.tc;c.textAlign=o.align==='right'?'right':o.align==='center'?'center':'left';c.textBaseline='alphabetic';ls.forEach((l,i)=>c.fillText(l,x*k,(y+i*this.fs*1.15*.352778)*k))}
+  line(x1,y1,x2,y2){const c=this.ctx(),k=this.k;c.save();c.strokeStyle=this.dc;c.lineWidth=Math.max(1,this.lw*k);c.setLineDash(this.dash.map(v=>v*k));c.beginPath();c.moveTo(x1*k,y1*k);c.lineTo(x2*k,y2*k);c.stroke();c.restore()}
+  rect(x,y,w,h,st){const c=this.ctx(),k=this.k;if(st==='F'){c.fillStyle=this.fc;c.fillRect(x*k,y*k,w*k,h*k)}else{c.strokeStyle=this.dc;c.lineWidth=Math.max(1,this.lw*k);c.strokeRect(x*k,y*k,w*k,h*k)}}
+  addImage(src,f,x,y,w,h){const im=IMGC[src];if(im)this.ctx().drawImage(im,x*this.k,y*this.k,w*this.k,h*this.k)}
+  addPage(){this.cur=null;this.ctx()}
+  autoPrint(){}
+  jpg(){
+    if(!this.pages.length)this.ctx();
+    const ps=this.pages,w=ps[0].width,gap=ps.length>1?Math.round(5*this.k):0,h=ps.reduce((a,p)=>a+p.height,0)+gap*(ps.length-1);
+    const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#d4d4d4';x.fillRect(0,0,w,h);let y=0;ps.forEach(p=>{x.drawImage(p,0,y);y+=p.height+gap});
+    return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('jpg')),'image/jpeg',.92));
+  }
+}
+const facName=(s,extra)=>safeName((s.fac?s.fac.num:'Venta '+fh(s.t).replace(/[\/:]/g,'-'))+(s.fac&&s.fac.cli&&s.fac.cli.nombre?' '+s.fac.cli.nombre:'')+(extra||''));
+async function outputJPG(s,f){
+  await prepImg(S.cfg.logo);
+  try{const doc=f==='carta'?cartaPDF(s,false,LienzoDoc):stripPDF(s,f==='58'?58:80,false,LienzoDoc);const blob=await doc.jpg();if(await saveFile(facName(s)+'.jpg',blob))toast('Imagen JPG descargada.')}
+  catch(e){toast('No se pudo crear la imagen JPG.')}
+}
+function stripDoc(W,build,auto,K){
+  const jsPDF=K||window.jspdf.jsPDF,M=3.5,CW=W-2*M;
   const run=(doc,draw)=>{let y=4;const font=(sz,b)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(sz)};
     const a={CW,
       T(txt,o={}){const sz=o.size||8;font(sz,o.bold);const lh=sz*.42;doc.splitTextToSize(String(txt),CW).forEach(ln=>{y+=lh;if(draw)doc.text(ln,o.align==='center'?W/2:o.align==='right'?W-M:M,y,{align:o.align||'left'})});y+=sz*.1},
@@ -1429,7 +1478,7 @@ function stripDoc(W,build,auto){
   const H=Math.max(40,Math.ceil(run(new jsPDF({unit:'mm',format:[W,1000]}),false)));
   const doc=new jsPDF({orientation:H>=W?'portrait':'landscape',unit:'mm',format:[W,H]});run(doc,true);if(auto)doc.autoPrint();return doc;
 }
-function stripPDF(s,W,auto){
+function stripPDF(s,W,auto,K){
   const c=S.cfg,F=s.fac||{},cl=F.cli||{};
   return stripDoc(W,a=>{
     if(c.logo){const lw=Math.min(22,a.CW);a.img(c.logo,lw,lw*(c.logoR||1))}
@@ -1444,10 +1493,10 @@ function stripPDF(s,W,auto){
     if(hasCash(s)){a.LR(s.pagos?'Recibido en efectivo':'Recibido',fmt(s.recibido),{size:7.5});a.LR('Cambio',fmt(s.vuelto),{size:7.5})}
     if(s.estado==='anulada'){a.HR();a.T('VENTA ANULADA',{size:10,bold:1,align:'center'})}
     if(c.pie){a.HR();a.T(c.pie,{size:8,align:'center'})}
-  },auto);
+  },auto,K);
 }
-function cartaPDF(s,auto){
-  const{jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'letter'}),c=S.cfg,F=s.fac||{},cl=F.cli||{},W=215.9,Hh=279.4,M=16;let y=M;
+function cartaPDF(s,auto,K){
+  const jsPDF=K||window.jspdf.jsPDF,doc=new jsPDF({unit:'mm',format:'letter'}),c=S.cfg,F=s.fac||{},cl=F.cli||{},W=215.9,Hh=279.4,M=16;let y=M;
   const font=(sz,b)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(sz)};let x0=M;
   if(c.logo){const r=c.logoR||1;let lw=26,lh=lw*r;if(lh>22){lh=22;lw=lh/r}try{doc.addImage(c.logo,imgFmt(c.logo),M,y,lw,lh)}catch(e){}x0=M+lw+5}
   font(15,1);doc.text(c.nombre||'Tu papelería',x0,y+6);font(9.5);let yy=y+11.5;
@@ -1537,10 +1586,10 @@ $('#hMore').onclick=()=>{H.page++;renderHist()};
 $('#htbl tbody').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const s=H.list.find(x=>x.id===tr.dataset.id);if(s)openSale(s)};
 function openSale(s){
   const an=s.estado==='anulada';
-  const el=modal(`<div class="ih"><h2>Venta de las ${hm(s.t)}</h2><span class="mut">${esc(largo(s.fecha))}</span></div><div class="sv"><div class="ipv">${recHTML(s,s.fac,'80')}</div><div class="sa"><p class="mut" style="margin:0 0 4px">Pago: <b style="color:var(--ink)">${esc(pagoTxt(s))}</b>${s.cambio?`<br>Corregido el ${fh(s.cambio.t)}. Antes: ${esc(s.cambio.antes)}`:''}</p>${an?'<p><span class="tag a">Venta anulada</span></p>':`<button class="btn pri" id="sFac">${s.fac?'Ver o editar factura':'Hacer factura'}</button>`}${s.fac&&!an?'<button class="btn" id="sPdf">Descargar factura PDF</button>':''}${an||s.fiado?'':'<button class="btn" id="sPay">Cambiar forma de pago</button>'}${s.fiado&&!an?fiadoNota(s):''}${an?'':'<button class="btn dng" id="sAn">Anular venta</button>'}<button class="btn" data-close>Cerrar</button></div></div>`,{wide:true});
+  const el=modal(`<div class="ih"><h2>Venta de las ${hm(s.t)}</h2><span class="mut">${esc(largo(s.fecha))}</span></div><div class="sv"><div class="ipv">${recHTML(s,s.fac,'80')}</div><div class="sa"><p class="mut" style="margin:0 0 4px">Pago: <b style="color:var(--ink)">${esc(pagoTxt(s))}</b>${s.cambio?`<br>Corregido el ${fh(s.cambio.t)}. Antes: ${esc(s.cambio.antes)}`:''}</p>${an?'<p><span class="tag a">Venta anulada</span></p>':`<button class="btn pri" id="sFac">${s.fac?'Ver o editar factura':'Hacer factura'}</button>`}${s.fac&&!an?'<button class="btn" id="sPdf">Descargar factura PDF</button><button class="btn" id="sJpg">Descargar factura JPG</button>':''}${an||s.fiado?'':'<button class="btn" id="sPay">Cambiar forma de pago</button>'}${s.fiado&&!an?fiadoNota(s):''}${an?'':'<button class="btn dng" id="sAn">Anular venta</button>'}<button class="btn" data-close>Cerrar</button></div></div>`,{wide:true});
   const yb=$('#sPay',el);if(yb)yb.onclick=()=>changePay(s);
   const fb=$('#sFac',el);if(fb)fb.onclick=()=>openInvoice(s);const rb=$('#sAb',el);if(rb)rb.onclick=()=>{const d=S.deud[s.fiado.id],e=d&&cuentasDe(d).by[s.id];if(d)payDebt(d,e&&e.m.id)};
-  const pb=$('#sPdf',el);if(pb)pb.onclick=()=>output(s,s.fac.f||'80',false);
+  const pb=$('#sPdf',el);if(pb)pb.onclick=()=>output(s,s.fac.f||'80',false);const jb=$('#sJpg',el);if(jb)jb.onclick=()=>outputJPG(s,s.fac.f||'80');
   const ab=$('#sAn',el);if(ab)ab.onclick=()=>confirmBox('Anular venta',`La venta de ${fmt(s.total)} de las ${hm(s.t)} queda en el historial marcada como anulada y deja de sumar en los totales.`,'Anular venta',()=>{anularVenta(s);renderHeader();if(view==='rapida'){if(Q.last?.s===s)Q.last=null;renderQuick();renderQuickSide()}else renderHist();renderLast();toast('Venta anulada.')},true);
 }
 function changePay(s){
