@@ -148,6 +148,7 @@ li{border-bottom:1px solid var(--linea)}
         En los títulos largos puedes marcar en qué temporada caen los 3000 minutos. Cuando termines esa temporada, la página te pregunta si sigues o lo pausas. Si lo pausas, se va a Vistas y entra uno nuevo de la lista que siga en la rotación, dándole prioridad a los que tengan la suerte en 100%.
       </p>
       <p class="reglas" id="turnoTexto"></p>
+      <div class="respaldo" id="nube"></div>
       <button class="btn sec" id="exportar">Descargar copia de respaldo</button>
       <button class="btn sec" id="importar">Cargar una copia</button>
       <input type="file" id="archivo" accept="application/json" style="display:none">
@@ -189,7 +190,7 @@ function deshacer(){
 }
 
 /* ---------- guardar y cargar ---------- */
-function guardar(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ alert('No se pudo guardar en este navegador.'); } }
+function guardar(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ alert('No se pudo guardar en este navegador.'); } programarNube(); }
 function semilla(){
   const items = SEED.map(x=>{
     const it = { id:uid(), n:x.n, lista:x.lista, nota:x.nota||'', suerte:0, bloques:[], prog:{b:null,c:x.c||null} };
@@ -389,6 +390,7 @@ function barra(hecho, total){
 }
 function pintarRespaldo(){
   const c = document.getElementById('respaldo'); c.innerHTML='';
+  if(vinculo()) return;
   const pasados = f => Math.round((new Date(hoyStr()+'T12:00:00') - new Date(f+'T12:00:00')) / 864e5);
   if(S.respaldo && pasados(S.respaldo) < 14) return;
   if(S.luego && pasados(S.luego) < 3) return;
@@ -398,7 +400,8 @@ function pintarRespaldo(){
     : 'Todavía no tienes copia de respaldo. Si se borran los datos del navegador, pierdes tus listas.'));
   const si = el('button','mini on','Descargar copia'); si.onclick = descargarCopia;
   const no = el('button','mini','Después'); no.onclick = ()=>{ S.luego = hoyStr(); guardar(); pintarRespaldo(); };
-  d.append(si, no); c.append(d);
+  const nu = el('button','mini on','Respaldar en la nube'); nu.onclick = entrarNube;
+  d.append(nu, si, no); c.append(d);
 }
 function descargarCopia(){
   S.respaldo = hoyStr(); guardar();
@@ -663,10 +666,99 @@ document.getElementById('archivo').onchange = e=>{
   fr.readAsText(f);
 };
 
+/* ---------- respaldo en la nube (Firebase) ---------- */
+const FB = {apiKey:"AIzaSyAtoS5qQvkBJKd4_Ezp8Ts3dR4tTY_fxK8", authDomain:"papelcalc-ff403.firebaseapp.com",
+  projectId:"papelcalc-ff403", appId:"1:243179365641:web:3bce4a168c823c02c39fd8"};
+const VINCULO = KEY + '_nube';
+let nube = { auth:null, db:null, user:null, estado:'', conflicto:false, reloj:null, ultimo:'' };
+function vinculo(){ try{ return JSON.parse(localStorage.getItem(VINCULO)); }catch(e){ return null; } }
+function vincular(cuenta){ const v = vinculo(); localStorage.setItem(VINCULO, JSON.stringify({ uid:cuenta, disp: v ? v.disp : uid() })); }
+const docNube = () => nube.db.collection('respaldos_series').doc(nube.user.uid);
+const vinculado = () => { const v = vinculo(); return !!(v && nube.user && v.uid === nube.user.uid); };
+
+function cargarScript(src){ return new Promise((ok,mal)=>{ const x=document.createElement('script'); x.src=src; x.onload=ok; x.onerror=mal; document.head.append(x); }); }
+async function iniciarNube(){
+  const base = 'https://www.gstatic.com/firebasejs/10.14.1/';
+  try{
+    await cargarScript(base+'firebase-app-compat.js');
+    await Promise.all([cargarScript(base+'firebase-auth-compat.js'), cargarScript(base+'firebase-firestore-compat.js')]);
+    const app = firebase.initializeApp(FB, 'series');
+    nube.auth = app.auth(); nube.db = app.firestore();
+    nube.auth.onAuthStateChanged(u=>{ nube.user = u; if(u) revisarNube(); else { nube.estado=''; pintarNube(); } });
+  }catch(e){ nube.estado = 'Sin conexión con la nube. Se intentará la próxima vez que abras la página.'; }
+  pintarNube();
+}
+function errorNube(e){
+  nube.estado = e && e.code === 'permission-denied'
+    ? 'Firebase no dio permiso: falta agregar la regla de respaldos.'
+    : 'No se pudo conectar con la nube. Revisa el internet.';
+  aviso = nube.estado; pintarAviso(); pintarNube();
+}
+function entrarNube(){
+  if(!nube.auth){ alert('La nube todavía está cargando. Revisa el internet e intenta de nuevo.'); return; }
+  if(nube.user){ revisarNube(); return; }
+  nube.auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())
+    .catch(()=>{ aviso = 'No se pudo entrar con Google.'; pintarAviso(); });
+}
+async function revisarNube(){
+  try{
+    const sn = await docNube().get({source:'server'});
+    const d = sn.exists ? sn.data() : null;
+    if(!vinculado()){
+      if(d){
+        if(confirm('En la nube hay una copia con ' + d.titulos + ' títulos, del ' + d.dia + '.\n\nAceptar: traerla a este aparato.')){ vincular(nube.user.uid); aplicarNube(d); return; }
+        if(!confirm('¿Reemplazar la copia de la nube con lo que hay en este aparato?')){ nube.auth.signOut(); return; }
+      }
+      vincular(nube.user.uid); await subirNube();
+    } else if(d && d.dispositivo !== vinculo().disp){
+      nube.conflicto = true; nube.estado = 'Otro aparato guardó una copia el ' + d.dia + '. Elige cuál conservar.';
+      aviso = nube.estado + ' Está en "Reglas y respaldo".'; pintarAviso();
+    } else await subirNube();
+    pintarNube(); pintarRespaldo();
+  }catch(e){ errorNube(e); }
+}
+function programarNube(){
+  if(!vinculado() || nube.conflicto) return;
+  clearTimeout(nube.reloj);
+  nube.reloj = setTimeout(subirNube, 2000);
+}
+async function subirNube(){
+  if(!vinculado() || nube.conflicto) return;
+  const datos = JSON.stringify(S);
+  if(datos === nube.ultimo) return;
+  try{
+    await docNube().set({ datos, titulos:S.items.length, dia:hoyStr(), dispositivo:vinculo().disp });
+    nube.ultimo = datos; nube.estado = 'Copia guardada en la nube.'; pintarNube();
+  }catch(e){ errorNube(e); }
+}
+function aplicarNube(d){
+  try{
+    const n = JSON.parse(d.datos); if(!n.items) throw 0;
+    snap(); S = n; nube.conflicto = false; abierto = null;
+    normalizarDatos(); pasarDias(); rellenarSiVacio(); aviso = 'Se trajo la copia de la nube.'; guardar(); pintar(); pintarNube();
+  }catch(e){ alert('La copia de la nube no se pudo leer.'); }
+}
+function pintarNube(){
+  const c = document.getElementById('nube'); c.innerHTML='';
+  const dentro = vinculado();
+  c.append(el('p','', dentro ? 'Respaldo en la nube activo (' + nube.user.email + ').' : 'Respaldo en la nube: sin activar.'));
+  if(nube.estado) c.append(el('p','', nube.estado));
+  const boton = (txt, fn) => { const b = el('button','mini',txt); b.onclick = fn; c.append(b); };
+  if(!dentro){ boton('Activar con Google', entrarNube); return; }
+  boton('Traer la copia', async ()=>{
+    try{ const sn = await docNube().get({source:'server'});
+      if(!sn.exists){ alert('Todavía no hay copia en la nube.'); return; }
+      if(confirm('Se reemplaza lo de este aparato por la copia del ' + sn.data().dia + '. ¿Seguir?')) aplicarNube(sn.data());
+    }catch(e){ errorNube(e); }
+  });
+  boton('Guardar este aparato', ()=>{ nube.conflicto = false; nube.ultimo = ''; subirNube(); });
+}
+
 /* ---------- arranque ---------- */
 cargar(); pasarDias(); rellenarSiVacio(); guardar(); pintar();
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) revisarDia(); });
 setInterval(revisarDia, 60000);
+iniciarNube();
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
